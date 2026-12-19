@@ -133,6 +133,7 @@ tr.gone td{color:var(--mute);text-decoration:line-through}
 <div id="toast" class="toast" hidden></div>
 
 <script src="peerjs.min.js"></script>
+<script src="mqtt.min.js"></script>
 <script src="players.js"></script>
 <script>
 {
@@ -464,12 +465,11 @@ function apply(from, m) {
 }
 function act(m) {
   if (isHost) { const e = apply(cid, m); if (e) toast(e); commit() }
-  else if (conn && conn.open) conn.send(m);
-  else toast('Not connected to the host yet');
+  else if (!clientSend(m)) toast('Not connected to the host yet');
 }
 function commit() {
   S.seq++;
-  S.players.forEach(p => p.online = p.cid === cid || [...conns].some(([c, id]) => id === p.cid && c.open));
+  S.players.forEach(p => p.online = isOnline(p.cid));
   store.set('ma-host-' + S.code, S);
   broadcast(); render();
 }
@@ -478,7 +478,11 @@ function packet() {
   const { prev, ...pub } = S;
   return { t: 'state', s: pub, canUndo: !!prev, rem: S.paused ? S.pausedRem : S.deadline - now, rrem: S.paused ? S.pausedRem : S.resultUntil - now };
 }
-function broadcast() { const pk = packet(); for (const [c] of conns) if (c.open) try { c.send(pk) } catch { } }
+function broadcast() {
+  const pk = packet();
+  for (const [c] of conns) if (c.open) try { c.send(pk) } catch { }
+  relayPub('s', pk);
+}
 
 setInterval(() => {
   if (!isHost || !S || S.paused) return;
@@ -487,63 +491,123 @@ setInterval(() => {
   else if (S.phase === 'result' && n >= S.resultUntil) { nextLot(); commit() }
 }, 200);
 
-/* ---------- networking ---------- */
-function setNet(v) { net = v; const el = $('#net'); el.innerHTML = `<span class="dot ${v === 'online' ? 'on' : ''}"></span>${esc(v === 'online' ? (isHost ? 'hosting · room ' + CODE : 'connected · room ' + CODE) : v)}`; }
+/* ---------- networking ----------
+   Two paths, used together:
+   1. Direct peer-to-peer (PeerJS / WebRTC): fastest, but some home and mobile networks block it.
+   2. Relay through public MQTT brokers over secure WebSockets: works on almost any network.
+   The host listens and broadcasts on both. Clients take state from whichever arrives (newest wins)
+   and send through the direct link when it is open, otherwise through the relay. */
+const RELAYS = store.get('ma-relays') || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const FORCE_RELAY = !!store.get('ma-force-relay'); // testing aid: skip the direct link
+const TOPIC = 'cricket-mock-auction/v1/' + CODE + '/';
+let relays = [], lastState = 0, startedAt = Date.now();
+const seen = {}; // host: cid -> last time we heard from them
+
+function setNet(v) {
+  net = v; const el = $('#net');
+  const label = v === 'online' ? (isHost ? 'hosting · room ' + CODE : 'connected · room ' + CODE) : v === 'relay' ? 'connected via relay · room ' + CODE : v;
+  el.innerHTML = `<span class="dot ${v === 'online' || v === 'relay' ? 'on' : ''}"></span>${esc(label)}`;
+}
+function startRelays(subs, onMsg) {
+  if (!window.mqtt) return;
+  relays = RELAYS.map(url => {
+    let c;
+    try { c = mqtt.connect(url, { clientId: 'cma-' + Math.random().toString(36).slice(2, 12), clean: true, connectTimeout: 8000, reconnectPeriod: 4000, keepalive: 30 }) } catch { return null }
+    c.on('connect', () => { c.subscribe(subs.map(x => TOPIC + x)); if (isHost) { if (net !== 'online') setNet('online'); broadcast() } else clientHello() });
+    c.on('message', (topic, buf) => { let m; try { m = JSON.parse(new TextDecoder().decode(buf)) } catch { return } onMsg(topic.slice(TOPIC.length), m) });
+    c.on('error', () => { });
+    return c;
+  }).filter(Boolean);
+}
+function relayPub(sub, m, onlyOne) {
+  const body = JSON.stringify(m);
+  for (const c of relays) if (c.connected) { try { c.publish(TOPIC + sub, body) } catch { } if (onlyOne) return true }
+  return false;
+}
+function isOnline(c) {
+  if (c === cid) return true;
+  return [...conns].some(([k, id]) => id === c && k.open) || Date.now() - (seen[c] || 0) < 15000;
+}
+
+// host: one entry point for messages from either path
+function hostReceive(id, m, reply) {
+  if (!m || typeof m !== 'object' || !S) return;
+  id = String(id || '').slice(0, 40); if (!id || id === S.host) return;
+  seen[id] = Date.now();
+  if (m.t === 'ping') { if (!S.players.find(p => p.cid === id)?.online) commit(); return }
+  if (m.t === 'hello' || m.t === 'join') {
+    if (m.t === 'join') { const e = apply(id, m); if (e) reply({ t: 'err', msg: e, ctx: 'join' }) }
+    commit(); return;
+  }
+  if (!['bid', 'rate'].includes(m.t)) return; // host-only actions never come from the network
+  const e = apply(id, m); if (e) reply({ t: 'err', msg: e }); else commit();
+}
 function startHost(code) {
   isHost = true; setNet('opening room…');
+  if (!relays.length) startRelays(['h'], (sub, m) => { if (sub === 'h') hostReceive(m.cid, m, r => relayPub('e/' + m.cid, r)) });
   peer = new Peer(PREFIX + code, { debug: 0 });
   peer.on('open', () => setNet('online'));
   peer.on('connection', c => {
     c.on('open', () => { conns.set(c, null); c.send(packet()) });
     c.on('data', m => {
-      if (!m || typeof m !== 'object' || !S) return;
-      if (m.t === 'hello' || m.t === 'join') {
-        const id = String(m.cid || '').slice(0, 40); if (!id || id === S.host) return;
-        conns.set(c, id);
-        if (m.t === 'join') { const e = apply(id, m); if (e) c.send({ t: 'err', msg: e, ctx: 'join' }) }
-        commit(); return;
-      }
-      const from = conns.get(c); if (!from) return;
-      if (!['bid', 'rate'].includes(m.t)) return; // host-only actions never come from the network
-      const e = apply(from, m); if (e) c.send({ t: 'err', msg: e }); else commit();
+      if (m && (m.t === 'hello' || m.t === 'join')) conns.set(c, String(m.cid || '').slice(0, 40));
+      const id = conns.get(c); if (id) hostReceive(id, m, r => c.send(r));
     });
     c.on('close', () => { conns.delete(c); commit() });
     c.on('error', () => { });
   });
-  peer.on('disconnected', () => { setNet('reconnecting…'); setTimeout(() => { try { peer.reconnect() } catch { } }, 1500) });
+  peer.on('disconnected', () => { setTimeout(() => { try { peer.reconnect() } catch { } }, 1500) });
   peer.on('error', e => {
-    if (e.type === 'unavailable-id') { setNet('room busy, retrying…'); try { peer.destroy() } catch { } setTimeout(() => startHost(code), 4000) }
-    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) setNet('reconnecting…');
+    if (e.type === 'unavailable-id') { try { peer.destroy() } catch { } setTimeout(() => startHost(code), 4000) }
   });
+}
+// host housekeeping: refresh online dots, and re-send state now and then for relay players
+setInterval(() => {
+  if (!isHost || !S) return;
+  if (S.players.some(p => p.online !== isOnline(p.cid))) commit();
+  else if (Object.values(seen).some(t => Date.now() - t < 15000)) relayPub('s', packet());
+}, 4000);
+
+// client
+function clientSend(m) {
+  m = { ...m, cid };
+  if (conn && conn.open) { conn.send(m); return true }
+  return relayPub('h', m, true);
+}
+function clientHello() {
+  const auto = store.get('ma-joined-' + CODE);
+  clientSend(auto && me.name ? { t: 'join', name: me.name, team: me.team } : { t: 'hello' });
+}
+function clientReceive(m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'state') {
+    if (S && m.s.seq < S.seq) return; // older copy from the other path
+    if (S && m.s.seq === S.seq && Date.now() - lastState < 1500) return;
+    S = m.s; S.canUndo = m.canUndo; lastState = Date.now();
+    const n = Date.now(); remAt = n; remVal = m.rem; rremAt = n; rremVal = m.rrem;
+    if (!(conn && conn.open)) setNet('relay');
+    if (joining && player(cid)) { joining = false; joinErr = ''; store.set('ma-joined-' + CODE, 1) }
+    render();
+  } else if (m.t === 'err') {
+    if (m.ctx === 'join') { joining = false; joinErr = m.msg; store.del('ma-joined-' + CODE); render() } else toast(m.msg);
+  }
 }
 function startClient(code) {
   setNet('connecting…');
+  startRelays(['s', 'e/' + cid], (sub, m) => clientReceive(m));
+  setInterval(() => { clientSend({ t: 'ping' }); if (!(conn && conn.open) && Date.now() - lastState > 12000) { setNet(S ? 'reconnecting…' : 'connecting…'); render() } }, 5000);
+  if (FORCE_RELAY) return;
   peer = new Peer({ debug: 0 });
   peer.on('open', connect);
   peer.on('disconnected', () => setTimeout(() => { try { peer.reconnect() } catch { } }, 1500));
-  peer.on('error', e => {
-    if (e.type === 'peer-unavailable') { setNet('host not found, retrying…'); render(); setTimeout(connect, 3000) }
-    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) setNet('reconnecting…');
-  });
+  peer.on('error', e => { if (e.type === 'peer-unavailable') setTimeout(connect, 5000) });
   function connect() {
     if (conn && conn.open) return;
-    conn = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
-    conn.on('open', () => {
-      setNet('online');
-      const auto = store.get('ma-joined-' + code);
-      conn.send(auto && me.name ? { t: 'join', cid, name: me.name, team: me.team } : { t: 'hello', cid });
-    });
-    conn.on('data', m => {
-      if (m.t === 'state') {
-        S = m.s; S.canUndo = m.canUndo;
-        const n = Date.now(); remAt = n; remVal = m.rem; rremAt = n; rremVal = m.rrem;
-        if (joining && player(cid)) { joining = false; joinErr = ''; store.set('ma-joined-' + code, 1) }
-        render();
-      } else if (m.t === 'err') {
-        if (m.ctx === 'join') { joining = false; joinErr = m.msg; store.del('ma-joined-' + code); render() } else toast(m.msg);
-      }
-    });
-    conn.on('close', () => { setNet('reconnecting…'); conn = null; setTimeout(connect, 2000) });
+    const c = conn = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
+    const giveUp = setTimeout(() => { if (!c.open) { try { c.close() } catch { } if (conn === c) conn = null; setTimeout(connect, 15000) } }, 10000);
+    c.on('open', () => { clearTimeout(giveUp); setNet('online'); clientHello() });
+    c.on('data', clientReceive);
+    c.on('close', () => { if (conn === c) { conn = null; setNet(Date.now() - lastState < 12000 && relays.some(r => r.connected) ? 'relay' : 'reconnecting…'); setTimeout(connect, 3000) } });
   }
 }
 
@@ -606,19 +670,18 @@ function renderJoin() {
     <div class="row"><button class="pri" id="j-btn">Join</button><button type="button" class="ghost" data-act="watch">Just watch</button></div>
   </form>`);
   $('#j-name').value = me.name; $('#j-team').value = me.team;
-  const info = !S ? (net.startsWith('host not found') ? 'Waiting for the host to open the room…' : 'Connecting to the host…')
-    : `${S.players.length} of ${MAXP} teams joined${S.phase !== 'lobby' ? ' · auction in progress' : ''}`;
-  $('#j-info').textContent = info;
-  $('#j-err').textContent = joinErr;
-  $('#j-btn').disabled = !conn || !conn.open || joining;
+  refreshJoin();
 }
+const canTalk = () => (conn && conn.open) || (Date.now() - lastState < 12000 && relays.some(c => c.connected));
+const joinInfo = () => S ? `${S.players.length} of ${MAXP} teams joined${S.phase !== 'lobby' ? ' · auction in progress' : ''}`
+  : Date.now() - startedAt < 12000 ? 'Connecting to the host…'
+  : "Still looking for the host. Ask them to keep the auction tab open and on screen (on a phone, switching apps or locking the screen pauses the room), then check the code is right.";
 // keep join screen status fresh without wiping typed values
 function refreshJoin() {
   if (screen !== 'join') return;
   const i = $('#j-info'); if (!i) return;
-  i.textContent = !S ? (net.startsWith('host not found') ? 'Waiting for the host to open the room…' : 'Connecting to the host…')
-    : `${S.players.length} of ${MAXP} teams joined${S.phase !== 'lobby' ? ' · auction in progress' : ''}`;
-  $('#j-err').textContent = joinErr; $('#j-btn').disabled = !conn || !conn.open || joining;
+  i.textContent = joinInfo();
+  $('#j-err').textContent = joinErr; $('#j-btn').disabled = !canTalk() || joining;
 }
 
 function renderLobby() {
@@ -626,7 +689,7 @@ function renderLobby() {
   <div class="grid2">
     <section class="panel">
       <p class="kick">Room</p><div class="code">${esc(S.code)}</div>
-      <p class="small mute" style="margin:4px 0 8px">Send this link to your friends:</p>
+      <p class="small mute" style="margin:4px 0 8px">Send this link to your friends. Keep this tab open and on screen while you play: the auction runs here.</p>
       <div class="link"><input id="l-link" readonly><button class="sm" data-act="copy-link">Copy</button></div>
       <h3 style="font-size:24px;margin:22px 0 10px">Teams</h3>
       <div class="slots" id="l-slots"></div>
@@ -790,9 +853,9 @@ document.addEventListener('submit', e => {
     location.hash = $('#c-code').value.trim().toUpperCase();
   } else if (f.id === 'joinForm') {
     me = { name: $('#j-name').value.trim(), team: $('#j-team').value.trim() }; store.set('ma-me', me);
-    if (!conn || !conn.open) return toast('Still connecting to the host…');
+    if (!canTalk()) return toast('Still connecting to the host…');
     joining = true; joinErr = ''; refreshJoin();
-    conn.send({ t: 'join', cid, name: me.name, team: me.team });
+    clientSend({ t: 'join', name: me.name, team: me.team });
     setTimeout(() => { if (joining) { joining = false; refreshJoin() } }, 6000);
   }
 });
@@ -822,6 +885,10 @@ document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'b' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const b = document.querySelector('[data-act=bid]:not(:disabled)'); if (b) b.click() }
 });
 addEventListener('hashchange', () => location.reload());
+// host: stop the screen sleeping, which would pause the room
+async function wake() { try { if (isHost && navigator.wakeLock && document.visibilityState === 'visible') await navigator.wakeLock.request('screen') } catch { } }
+document.addEventListener('visibilitychange', wake);
+document.addEventListener('click', wake, { once: true });
 
 /* ---------- boot ---------- */
 if (!window.Peer) { $('#app').innerHTML = '<p class="err">Could not load the networking library. Check your connection and refresh.</p>' }
