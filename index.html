@@ -122,6 +122,25 @@ tr.gone td{color:var(--mute);text-decoration:line-through}
 .rate button{min-height:40px;min-width:40px;padding:0;border-radius:8px}
 .rate button.on{background:var(--red);border-color:var(--red)}
 .lb li{font-size:16px}
+#d-head{min-height:0}
+.ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-top:16px}
+.rank{background:var(--card);border:1px solid var(--line);border-top:8px solid var(--c);border-radius:16px;padding:16px 18px}
+.rank.win{box-shadow:0 0 0 2px var(--c),0 10px 40px #0006}
+.rank .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.rank h3{font-size:28px}
+.rank .pos{font-family:var(--head);font-size:20px;color:var(--mute)}
+.rank .sc{text-align:right}
+.rank .sc b{display:block;font-family:var(--head);font-size:46px;line-height:.9}
+.rank .gr{display:inline-block;margin-top:4px;font-family:var(--head);font-size:22px;padding:0 10px;border-radius:8px;background:var(--c);color:#111}
+.subs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.subs div{background:#0f1f6b;border-radius:8px;padding:6px 8px;font-size:12px;color:var(--mute)}
+.subs b{display:block;font-size:18px;color:var(--ink)}
+.notes{font-size:14px;margin:0 0 10px}
+.xi{list-style:none;margin:0;padding:0;display:grid;gap:2px;counter-reset:n}
+.xi li{display:flex;gap:8px;font-size:14px;padding:3px 0;border-bottom:1px solid #ffffff10;counter-increment:n}
+.xi li:before{content:counter(n);width:18px;color:var(--mute);font-size:12px;padding-top:2px}
+.xi li span{flex:1}
+.xi li em{font-style:normal;color:var(--mute);font-size:12px}
 </style>
 </head>
 <body>
@@ -292,7 +311,7 @@ const keyOf = n => n.toLowerCase().replace(/[^a-z0-9]/g, '');
 function bank() {
   return (window.PLAYER_DB || '').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//')).map(l => {
     const f = l.split(',').map(x => x.trim());
-    return { name: f[0], country: (f[1] || 'IND').toUpperCase(), role: roleFrom(f[2]), tier: Math.max(1, Math.min(4, Math.round(+f[3]) || 1)), era: (f[4] || 'R').toUpperCase() };
+    return { name: f[0], country: (f[1] || 'IND').toUpperCase(), role: roleFrom(f[2]), tier: Math.max(1, Math.min(4, Math.round(+f[3]) || 1)), era: (f[4] || 'R').toUpperCase(), rating: Math.round(+f[5]) || 0 };
   }).filter(p => p.name && p.role);
 }
 // weighted pick without repeats: stars come up more often, last auction's players less often
@@ -803,24 +822,99 @@ function renderGame() {
 }
 
 function renderDone() {
-  setScreen('done', `<section class="stage" id="d-head"></section><section class="teams" id="g-teams"></section><div class="grid2" style="margin-top:16px"><section class="panel" id="d-rate"></section><section class="panel" id="d-lb"></section></div>`);
+  setScreen('done', `<section class="stage" id="d-head"></section><section class="ranks" id="d-ranks"></section><h3 style="font-size:28px;margin:28px 0 0">Full squads</h3><section class="teams" id="g-teams"></section><div class="grid2" style="margin-top:16px"><section class="panel" id="d-rate"></section><section class="panel" id="d-lb"></section></div>`);
   const sold = S.results.filter(r => r.c), top = sold.slice().sort((a, b) => b.price - a.price)[0];
-  patch('d-head', `<p class="kick">Room ${esc(S.code)}</p><h2 class="pname">Auction complete</h2>
+  const R = rankTeams(), W = R[0];
+  patch('d-head', `<p class="kick">Room ${esc(S.code)} · auction complete</p><h2 class="pname">${W ? `${esc(W.p.team)} win` : 'Auction complete'}</h2>
+    ${W ? `<p style="font-size:20px;margin:0 0 8px">Best XI graded <b>${letter(W.score)}</b> (${W.score.toFixed(1)}/100), ahead of ${R.slice(1).map(g => `${teamTag(g.p)} ${g.score.toFixed(1)}`).join(', ') || 'nobody'}.</p>` : ''}
+    <p class="small mute" style="margin:0 0 10px">Graded on each team's strongest XI: max 4 overseas, a wicketkeeper, 5 bowling options and 6 batting options, scored from player ratings, plus bench depth.</p>
     <p style="font-size:18px">${sold.length} players sold for ${money(sold.reduce((a, r) => a + r.price, 0))} in total.${top ? ` Biggest buy: <b>${esc(P(top.id).name)}</b> to ${teamTag(player(top.c))} for <b>${money(top.price)}</b>.` : ''}</p>
     <div class="row"><button data-act="copy-summary">Copy squads for the group chat</button>${amHost() ? '<button class="ghost" data-act="new-room">Start a new auction</button>' : ''}</div>`);
+  patch('d-ranks', R.map((g, i) => `<article class="rank ${i ? '' : 'win'}" style="--c:${g.p.color}">
+    <div class="top"><div><div class="pos">#${i + 1}${i ? '' : ' · winner'}</div><h3>${esc(g.p.team)}</h3><div class="small mute">${esc(g.p.name)}</div></div><div class="sc"><b>${g.score.toFixed(1)}</b><span class="gr">${letter(g.score)}</span></div></div>
+    <div class="subs"><div>Batting<b>${g.batS.toFixed(0)}</b></div><div>Bowling<b>${g.bowlS.toFixed(0)}</b></div><div>Bench<b>${g.benchS.toFixed(0)}</b></div></div>
+    <p class="notes">${g.notes.map(esc).join(' · ')}${g.star ? `<br>Star: <b>${esc(P(g.star.id).name)}</b> (${g.star.r})` : ''}${g.steal && g.steal.id !== g.star?.id ? `<br>Steal: <b>${esc(P(g.steal.id).name)}</b> (${g.steal.r}) for ${money(g.steal.price)}` : ''}</p>
+    <ol class="xi">${g.xi.map(x => `<li><span>${esc(P(x.id).name)} <em>${x.role}${x.os ? ' ✈' : ''}</em></span><b>${x.r}</b></li>`).join('') || '<li><span class="mute">No players</span></li>'}</ol>
+  </article>`).join(''));
   patch('g-teams', teamsHtml());
   const mine = player(cid), others = S.players.filter(p => p.cid !== cid), myR = (S.ratings || {})[cid] || {};
-  patch('d-rate', mine ? `<h3 style="font-size:26px;margin-bottom:6px">Rate the other squads</h3><p class="small mute" style="margin-top:0">Score each team out of 10. The best average wins.</p>
+  patch('d-rate', mine ? `<h3 style="font-size:26px;margin-bottom:6px">Rate the other squads</h3><p class="small mute" style="margin-top:0">Disagree with the grader? Score each team out of 10 for a fan vote.</p>
     ${others.map(p => `<p style="margin:14px 0 6px">${teamTag(p)} <span class="small mute">${esc(p.name)}</span></p><div class="rate">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(v => `<button class="${myR[p.cid] === v ? 'on' : ''}" data-act="rate" data-t="${esc(p.cid)}" data-v="${v}">${v}</button>`).join('')}</div>`).join('')}`
     : '<h3 style="font-size:26px">Ratings</h3><p class="mute">Only teams can vote.</p>');
   const scores = S.players.map(p => { const v = Object.values(S.ratings || {}).map(r => r[p.cid]).filter(Boolean); return { p, n: v.length, avg: v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0 } }).sort((a, b) => b.avg - a.avg);
   const voters = Object.keys(S.ratings || {}).length;
-  patch('d-lb', `<h3 style="font-size:26px;margin-bottom:6px">Leaderboard</h3><p class="small mute" style="margin-top:0">${voters} of ${S.players.length} teams have voted.</p>
+  patch('d-lb', `<h3 style="font-size:26px;margin-bottom:6px">Fan vote</h3><p class="small mute" style="margin-top:0">${voters} of ${S.players.length} teams have voted.</p>
     <ol class="poolsum lb">${scores.map((s, i) => `<li style="border-left:5px solid ${s.p.color}"><span>${i + 1}. <b>${esc(s.p.team)}</b></span><span>${s.n ? s.avg.toFixed(1) + ' / 10' : '<span class="mute">no votes</span>'}</span></li>`).join('')}</ol>`);
 }
 
+/* ---------- squad grading ----------
+   Each team's best XI is chosen exactly: players are grouped by role and overseas status,
+   and every mix of top players per group is tried (max 4 overseas). The XI scores the sum of
+   player ratings, minus penalties for no keeper, fewer than 5 bowling options (bowlers + all-rounders)
+   or fewer than 6 batting options (batters + keepers + all-rounders). Empty slots count as 45.
+   Overall = 85% XI average + 15% bench (best 4 left out). */
+let RATING = null;
+function ratingOf(id) {
+  if (!RATING) { RATING = {}; for (const b of bank()) RATING[keyOf(b.name)] = b.rating }
+  const base = P(id).base || 100;
+  return RATING[id] || Math.round(62 + Math.min(base, 200) / 200 * 24);
+}
+const EMPTY = 45;
+const avg = (a, n) => { const v = a.slice(0, n); while (v.length < n) v.push(EMPTY); return v.reduce((x, y) => x + y, 0) / n };
+function gradeTeam(p) {
+  const sq = p.squad.map(x => ({ id: x.id, r: ratingOf(x.id), role: P(x.id).role, os: P(x.id).os, price: x.price }));
+  const G = [];
+  for (const role of ['WK', 'BAT', 'AR', 'BOWL']) for (const os of [false, true]) {
+    const list = sq.filter(x => x.role === role && x.os === os).sort((a, b) => b.r - a.r);
+    const pre = [0]; list.forEach((x, i) => pre.push(pre[i] + x.r));
+    G.push({ role, os, list, pre });
+  }
+  const osAll = sq.filter(x => x.os).length;
+  const n = Math.min(11, sq.length - osAll + Math.min(4, osAll));
+  const cnt = G.map(() => 0); let best = null;
+  (function rec(i, left, osUsed) {
+    if (i === G.length) {
+      if (left) return;
+      const by = r => G.reduce((a, g, j) => a + (g.role === r ? cnt[j] : 0), 0);
+      const wk = by('WK'), bat = by('BAT'), ar = by('AR'), bowl = by('BOWL');
+      let pen = 0; const flags = [];
+      if (!wk) { pen += 10; flags.push('no keeper') }
+      if (bowl + ar < 5) { pen += 8 * (5 - bowl - ar); flags.push(`only ${bowl + ar} bowling option${bowl + ar === 1 ? '' : 's'}`) }
+      if (bat + wk + ar < 6) { pen += 5 * (6 - bat - wk - ar); flags.push(`only ${bat + wk + ar} batting options`) }
+      const total = G.reduce((a, g, j) => a + g.pre[cnt[j]], 0) + (11 - n) * EMPTY - pen;
+      if (!best || total > best.total) best = { total, cnt: cnt.slice(), flags };
+      return;
+    }
+    const g = G[i], max = Math.min(g.list.length, left, g.os ? 4 - osUsed : 99);
+    for (let k = max; k >= 0; k--) { cnt[i] = k; rec(i + 1, left - k, osUsed + (g.os ? k : 0)) }
+  })(0, n, 0);
+  const xi = [], inXI = new Set();
+  G.forEach((g, j) => g.list.slice(0, best.cnt[j]).forEach(x => { xi.push(x); inXI.add(x.id) }));
+  const bench = sq.filter(x => !inXI.has(x.id)).sort((a, b) => b.r - a.r);
+  const isBat = x => x.role !== 'BOWL', isBowl = x => x.role === 'BOWL' || x.role === 'AR';
+  const batS = avg(xi.filter(isBat).map(x => x.r).sort((a, b) => b - a), 6);
+  const bowlS = avg(xi.filter(isBowl).map(x => x.r).sort((a, b) => b - a), 5);
+  const benchS = avg(bench.map(x => x.r), 4);
+  const xiS = best.total / 11;
+  const score = Math.round((0.85 * xiS + 0.15 * benchS) * 10) / 10;
+  const notes = [];
+  if (n < 11) notes.push(`Only ${n} eligible players for the XI`);
+  best.flags.forEach(f => notes.push(f[0].toUpperCase() + f.slice(1)));
+  notes.push(batS - bowlS > 3 ? 'Batting-heavy' : bowlS - batS > 3 ? 'Bowling-led' : 'Well balanced');
+  const star = xi.slice().sort((a, b) => b.r - a.r)[0];
+  const steal = sq.filter(x => x.r >= 75).map(x => ({ ...x, v: (x.r - 60) / Math.max(25, x.price) })).sort((a, b) => b.v - a.v)[0];
+  const order = { WK: 0, BAT: 1, AR: 2, BOWL: 3 };
+  xi.sort((a, b) => order[a.role] - order[b.role] || b.r - a.r);
+  return { p, score, xi, bench, batS, bowlS, benchS, notes, star, steal };
+}
+const LETTERS = [[88, 'A+'], [85, 'A'], [82, 'A-'], [79, 'B+'], [76, 'B'], [73, 'B-'], [70, 'C+'], [67, 'C'], [64, 'C-'], [0, 'D']];
+const letter = sc => LETTERS.find(([m]) => sc >= m)[1];
+function rankTeams() { return S.players.map(gradeTeam).sort((a, b) => b.score - a.score || b.p.purse - a.p.purse) }
+
 function summaryText() {
-  return `Mock auction · room ${S.code}\n\n` + S.players.map(p => `${p.team} (${p.name}) · ${p.squad.length} players · ${money(p.purse)} left\n` + p.squad.map(x => `  ${P(x.id).name} (${P(x.id).role}${P(x.id).os ? ', OS' : ''}) ${money(x.price)}`).join('\n')).join('\n\n');
+  const R = rankTeams();
+  return `Mock auction · room ${S.code}\n\nRankings\n` + R.map((g, i) => `${i + 1}. ${g.p.team} ${g.score.toFixed(1)} (${letter(g.score)})`).join('\n') + '\n\n' +
+    R.map(g => `${g.p.team} (${g.p.name}) · ${g.p.squad.length} players · ${money(g.p.purse)} left\nBest XI: ${g.xi.map(x => P(x.id).name).join(', ')}\n` + g.p.squad.map(x => `  ${P(x.id).name} (${P(x.id).role}${P(x.id).os ? ', OS' : ''}) ${money(x.price)}`).join('\n')).join('\n\n');
 }
 
 // timer animation (no re-render)

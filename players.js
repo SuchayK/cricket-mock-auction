@@ -1,347 +1,348 @@
 // Player database for random draws.
-// Each line: Name, Country, Role (BAT, BOWL, AR, WK), Tier (4 = ₹2 Cr, 3 = ₹1.5 Cr, 2 = ₹1 Cr, 1 = ₹0.5 Cr), Era
+// Each line: Name, Country, Role (BAT, BOWL, AR, WK), Tier (4 = ₹2 Cr, 3 = ₹1.5 Cr, 2 = ₹1 Cr, 1 = ₹0.5 Cr), Era, Rating
 // Era: R = played IPL in 2023 or later, L = earlier seasons only (all-time option).
+// Rating: T20 quality out of 100 (legends at their IPL peak), used to grade squads at the end.
 // IND is Indian; any other country counts as overseas. Add or edit lines freely.
 window.PLAYER_DB = `
-Virat Kohli, IND, BAT, 4, R
-Rohit Sharma, IND, BAT, 4, R
-Shubman Gill, IND, BAT, 4, R
-Yashasvi Jaiswal, IND, BAT, 4, R
-Suryakumar Yadav, IND, BAT, 4, R
-Shreyas Iyer, IND, BAT, 4, R
-Sai Sudharsan, IND, BAT, 4, R
-Abhishek Sharma, IND, BAT, 4, R
-Ruturaj Gaikwad, IND, BAT, 3, R
-Tilak Varma, IND, BAT, 3, R
-Rinku Singh, IND, BAT, 3, R
-Rajat Patidar, IND, BAT, 3, R
-Vaibhav Suryavanshi, IND, BAT, 3, R
-Shikhar Dhawan, IND, BAT, 3, R
-Devdutt Padikkal, IND, BAT, 2, R
-Priyansh Arya, IND, BAT, 2, R
-Ayush Mhatre, IND, BAT, 2, R
-Angkrish Raghuvanshi, IND, BAT, 2, R
-Nehal Wadhera, IND, BAT, 2, R
-Shashank Singh, IND, BAT, 2, R
-Ashutosh Sharma, IND, BAT, 2, R
-Ajinkya Rahane, IND, BAT, 2, R
-Rahul Tripathi, IND, BAT, 2, R
-Karun Nair, IND, BAT, 2, R
-Nitish Rana, IND, BAT, 2, R
-Ayush Badoni, IND, BAT, 2, R
-Abdul Samad, IND, BAT, 2, R
-Ambati Rayudu, IND, BAT, 2, R
-Prithvi Shaw, IND, BAT, 1, R
-Mayank Agarwal, IND, BAT, 1, R
-Manish Pandey, IND, BAT, 1, R
-Sarfaraz Khan, IND, BAT, 1, R
-Sameer Rizvi, IND, BAT, 1, R
-Aniket Verma, IND, BAT, 1, R
-Yash Dhull, IND, BAT, 1, R
-Atharva Taide, IND, BAT, 1, R
-Shahrukh Khan, IND, BAT, 1, R
-Abhinav Manohar, IND, BAT, 1, R
-Travis Head, AUS, BAT, 4, R
-David Warner, AUS, BAT, 3, R
-Jake Fraser-McGurk, AUS, BAT, 3, R
-Tim David, AUS, BAT, 3, R
-Ashton Turner, AUS, BAT, 1, R
-David Miller, RSA, BAT, 3, R
-Aiden Markram, RSA, BAT, 3, R
-Dewald Brevis, RSA, BAT, 3, R
-Faf du Plessis, RSA, BAT, 2, R
-Rilee Rossouw, RSA, BAT, 2, R
-Shimron Hetmyer, WI, BAT, 3, R
-Rovman Powell, WI, BAT, 2, R
-Sherfane Rutherford, WI, BAT, 2, R
-Harry Brook, ENG, BAT, 3, R
-Jason Roy, ENG, BAT, 2, R
-Joe Root, ENG, BAT, 2, R
-Kane Williamson, NZ, BAT, 2, R
-Finn Allen, NZ, BAT, 2, R
-Daryl Mitchell, NZ, BAT, 2, R
-Pathum Nissanka, SL, BAT, 2, R
-Sachin Tendulkar, IND, BAT, 4, L
-Virender Sehwag, IND, BAT, 4, L
-Suresh Raina, IND, BAT, 4, L
-Gautam Gambhir, IND, BAT, 3, L
-Robin Uthappa, IND, BAT, 3, L
-Rahul Dravid, IND, BAT, 2, L
-Sourav Ganguly, IND, BAT, 2, L
-Murali Vijay, IND, BAT, 2, L
-VVS Laxman, IND, BAT, 1, L
-Manoj Tiwary, IND, BAT, 1, L
-Saurabh Tiwary, IND, BAT, 1, L
-Paul Valthaty, IND, BAT, 1, L
-S Badrinath, IND, BAT, 1, L
-Unmukt Chand, IND, BAT, 1, L
-Matthew Hayden, AUS, BAT, 4, L
-Michael Hussey, AUS, BAT, 3, L
-Steve Smith, AUS, BAT, 3, L
-Shaun Marsh, AUS, BAT, 2, L
-Aaron Finch, AUS, BAT, 2, L
-Chris Lynn, AUS, BAT, 2, L
-Brad Hodge, AUS, BAT, 1, L
-Chris Gayle, WI, BAT, 4, L
-Lendl Simmons, WI, BAT, 2, L
-Dwayne Smith, WI, BAT, 1, L
-Evin Lewis, WI, BAT, 1, L
-AB de Villiers, RSA, BAT, 4, L
-Herschelle Gibbs, RSA, BAT, 1, L
-Brendon McCullum, NZ, BAT, 3, L
-Ross Taylor, NZ, BAT, 2, L
-Martin Guptill, NZ, BAT, 1, L
-Jesse Ryder, NZ, BAT, 1, L
-Colin Munro, NZ, BAT, 1, L
-Kevin Pietersen, ENG, BAT, 2, L
-Eoin Morgan, ENG, BAT, 2, L
-Owais Shah, ENG, BAT, 1, L
-Mahela Jayawardene, SL, BAT, 2, L
-Tillakaratne Dilshan, SL, BAT, 2, L
-Sanath Jayasuriya, SL, BAT, 2, L
+Virat Kohli, IND, BAT, 4, R, 92
+Rohit Sharma, IND, BAT, 4, R, 86
+Shubman Gill, IND, BAT, 4, R, 89
+Yashasvi Jaiswal, IND, BAT, 4, R, 88
+Suryakumar Yadav, IND, BAT, 4, R, 91
+Shreyas Iyer, IND, BAT, 4, R, 88
+Sai Sudharsan, IND, BAT, 4, R, 88
+Abhishek Sharma, IND, BAT, 4, R, 90
+Ruturaj Gaikwad, IND, BAT, 3, R, 84
+Tilak Varma, IND, BAT, 3, R, 84
+Rinku Singh, IND, BAT, 3, R, 82
+Rajat Patidar, IND, BAT, 3, R, 82
+Vaibhav Suryavanshi, IND, BAT, 3, R, 85
+Shikhar Dhawan, IND, BAT, 3, R, 76
+Devdutt Padikkal, IND, BAT, 2, R, 77
+Priyansh Arya, IND, BAT, 2, R, 80
+Ayush Mhatre, IND, BAT, 2, R, 78
+Angkrish Raghuvanshi, IND, BAT, 2, R, 77
+Nehal Wadhera, IND, BAT, 2, R, 76
+Shashank Singh, IND, BAT, 2, R, 79
+Ashutosh Sharma, IND, BAT, 2, R, 77
+Ajinkya Rahane, IND, BAT, 2, R, 76
+Rahul Tripathi, IND, BAT, 2, R, 72
+Karun Nair, IND, BAT, 2, R, 75
+Nitish Rana, IND, BAT, 2, R, 74
+Ayush Badoni, IND, BAT, 2, R, 75
+Abdul Samad, IND, BAT, 2, R, 73
+Ambati Rayudu, IND, BAT, 2, R, 74
+Prithvi Shaw, IND, BAT, 1, R, 65
+Mayank Agarwal, IND, BAT, 1, R, 65
+Manish Pandey, IND, BAT, 1, R, 65
+Sarfaraz Khan, IND, BAT, 1, R, 65
+Sameer Rizvi, IND, BAT, 1, R, 65
+Aniket Verma, IND, BAT, 1, R, 65
+Yash Dhull, IND, BAT, 1, R, 65
+Atharva Taide, IND, BAT, 1, R, 65
+Shahrukh Khan, IND, BAT, 1, R, 65
+Abhinav Manohar, IND, BAT, 1, R, 65
+Travis Head, AUS, BAT, 4, R, 91
+David Warner, AUS, BAT, 3, R, 81
+Jake Fraser-McGurk, AUS, BAT, 3, R, 80
+Tim David, AUS, BAT, 3, R, 82
+Ashton Turner, AUS, BAT, 1, R, 65
+David Miller, RSA, BAT, 3, R, 83
+Aiden Markram, RSA, BAT, 3, R, 83
+Dewald Brevis, RSA, BAT, 3, R, 82
+Faf du Plessis, RSA, BAT, 2, R, 79
+Rilee Rossouw, RSA, BAT, 2, R, 75
+Shimron Hetmyer, WI, BAT, 3, R, 82
+Rovman Powell, WI, BAT, 2, R, 76
+Sherfane Rutherford, WI, BAT, 2, R, 77
+Harry Brook, ENG, BAT, 3, R, 82
+Jason Roy, ENG, BAT, 2, R, 75
+Joe Root, ENG, BAT, 2, R, 72
+Kane Williamson, NZ, BAT, 2, R, 76
+Finn Allen, NZ, BAT, 2, R, 78
+Daryl Mitchell, NZ, BAT, 2, R, 77
+Pathum Nissanka, SL, BAT, 2, R, 78
+Sachin Tendulkar, IND, BAT, 4, L, 90
+Virender Sehwag, IND, BAT, 4, L, 89
+Suresh Raina, IND, BAT, 4, L, 91
+Gautam Gambhir, IND, BAT, 3, L, 85
+Robin Uthappa, IND, BAT, 3, L, 82
+Rahul Dravid, IND, BAT, 2, L, 76
+Sourav Ganguly, IND, BAT, 2, L, 74
+Murali Vijay, IND, BAT, 2, L, 80
+VVS Laxman, IND, BAT, 1, L, 65
+Manoj Tiwary, IND, BAT, 1, L, 65
+Saurabh Tiwary, IND, BAT, 1, L, 65
+Paul Valthaty, IND, BAT, 1, L, 65
+S Badrinath, IND, BAT, 1, L, 65
+Unmukt Chand, IND, BAT, 1, L, 65
+Matthew Hayden, AUS, BAT, 4, L, 89
+Michael Hussey, AUS, BAT, 3, L, 85
+Steve Smith, AUS, BAT, 3, L, 84
+Shaun Marsh, AUS, BAT, 2, L, 83
+Aaron Finch, AUS, BAT, 2, L, 80
+Chris Lynn, AUS, BAT, 2, L, 81
+Brad Hodge, AUS, BAT, 1, L, 65
+Chris Gayle, WI, BAT, 4, L, 96
+Lendl Simmons, WI, BAT, 2, L, 80
+Dwayne Smith, WI, BAT, 1, L, 65
+Evin Lewis, WI, BAT, 1, L, 65
+AB de Villiers, RSA, BAT, 4, L, 96
+Herschelle Gibbs, RSA, BAT, 1, L, 65
+Brendon McCullum, NZ, BAT, 3, L, 86
+Ross Taylor, NZ, BAT, 2, L, 78
+Martin Guptill, NZ, BAT, 1, L, 65
+Jesse Ryder, NZ, BAT, 1, L, 65
+Colin Munro, NZ, BAT, 1, L, 65
+Kevin Pietersen, ENG, BAT, 2, L, 80
+Eoin Morgan, ENG, BAT, 2, L, 77
+Owais Shah, ENG, BAT, 1, L, 65
+Mahela Jayawardene, SL, BAT, 2, L, 82
+Tillakaratne Dilshan, SL, BAT, 2, L, 82
+Sanath Jayasuriya, SL, BAT, 2, L, 72
 
-Jasprit Bumrah, IND, BOWL, 4, R
-Arshdeep Singh, IND, BOWL, 4, R
-Kuldeep Yadav, IND, BOWL, 4, R
-Yuzvendra Chahal, IND, BOWL, 4, R
-Varun Chakaravarthy, IND, BOWL, 4, R
-Mohammed Shami, IND, BOWL, 3, R
-Mohammed Siraj, IND, BOWL, 3, R
-Bhuvneshwar Kumar, IND, BOWL, 3, R
-Ravi Bishnoi, IND, BOWL, 3, R
-Prasidh Krishna, IND, BOWL, 3, R
-Harshal Patel, IND, BOWL, 3, R
-Harshit Rana, IND, BOWL, 3, R
-Ravichandran Ashwin, IND, BOWL, 3, R
-Deepak Chahar, IND, BOWL, 2, R
-T. Natarajan, IND, BOWL, 2, R
-Avesh Khan, IND, BOWL, 2, R
-Mohit Sharma, IND, BOWL, 2, R
-Mukesh Kumar, IND, BOWL, 2, R
-Khaleel Ahmed, IND, BOWL, 2, R
-Tushar Deshpande, IND, BOWL, 2, R
-Akash Deep, IND, BOWL, 2, R
-Mayank Yadav, IND, BOWL, 2, R
-Mohsin Khan, IND, BOWL, 2, R
-Yash Dayal, IND, BOWL, 2, R
-Vaibhav Arora, IND, BOWL, 2, R
-Sandeep Sharma, IND, BOWL, 2, R
-Rahul Chahar, IND, BOWL, 2, R
-Sai Kishore, IND, BOWL, 2, R
-Anshul Kamboj, IND, BOWL, 2, R
-Digvesh Rathi, IND, BOWL, 2, R
-Umesh Yadav, IND, BOWL, 2, R
-Ishant Sharma, IND, BOWL, 2, R
-Jaydev Unadkat, IND, BOWL, 2, R
-Umran Malik, IND, BOWL, 1, R
-Kartik Tyagi, IND, BOWL, 1, R
-Piyush Chawla, IND, BOWL, 1, R
-Amit Mishra, IND, BOWL, 1, R
-Rasikh Salam Dar, IND, BOWL, 1, R
-Prince Yadav, IND, BOWL, 1, R
-Vignesh Puthur, IND, BOWL, 1, R
-Ashwani Kumar, IND, BOWL, 1, R
-Akash Madhwal, IND, BOWL, 1, R
-Kuldeep Sen, IND, BOWL, 1, R
-Navdeep Saini, IND, BOWL, 1, R
-Simarjeet Singh, IND, BOWL, 1, R
-Mukesh Choudhary, IND, BOWL, 1, R
-Suyash Sharma, IND, BOWL, 1, R
-Rashid Khan, AFG, BOWL, 4, R
-Noor Ahmad, AFG, BOWL, 3, R
-Fazalhaq Farooqi, AFG, BOWL, 2, R
-Naveen-ul-Haq, AFG, BOWL, 2, R
-Kagiso Rabada, RSA, BOWL, 4, R
-Anrich Nortje, RSA, BOWL, 3, R
-Lungi Ngidi, RSA, BOWL, 2, R
-Gerald Coetzee, RSA, BOWL, 2, R
-Keshav Maharaj, RSA, BOWL, 1, R
-Nandre Burger, RSA, BOWL, 1, R
-Kwena Maphaka, RSA, BOWL, 1, R
-Trent Boult, NZ, BOWL, 4, R
-Lockie Ferguson, NZ, BOWL, 3, R
-Tim Southee, NZ, BOWL, 1, R
-Pat Cummins, AUS, BOWL, 4, R
-Josh Hazlewood, AUS, BOWL, 4, R
-Mitchell Starc, AUS, BOWL, 4, R
-Adam Zampa, AUS, BOWL, 2, R
-Jason Behrendorff, AUS, BOWL, 2, R
-Spencer Johnson, AUS, BOWL, 2, R
-Nathan Ellis, AUS, BOWL, 2, R
-Riley Meredith, AUS, BOWL, 1, R
-Jofra Archer, ENG, BOWL, 4, R
-Mark Wood, ENG, BOWL, 2, R
-Reece Topley, ENG, BOWL, 1, R
-Chris Jordan, ENG, BOWL, 1, R
-Matheesha Pathirana, SL, BOWL, 3, R
-Wanindu Hasaranga, SL, BOWL, 3, R
-Maheesh Theekshana, SL, BOWL, 2, R
-Eshan Malinga, SL, BOWL, 2, R
-Dushmantha Chameera, SL, BOWL, 1, R
-Nuwan Thushara, SL, BOWL, 1, R
-Alzarri Joseph, WI, BOWL, 2, R
-Mustafizur Rahman, BAN, BOWL, 2, R
-Anil Kumble, IND, BOWL, 3, L
-Harbhajan Singh, IND, BOWL, 3, L
-Zaheer Khan, IND, BOWL, 3, L
-Ashish Nehra, IND, BOWL, 2, L
-Praveen Kumar, IND, BOWL, 2, L
-RP Singh, IND, BOWL, 2, L
-Pragyan Ojha, IND, BOWL, 2, L
-Munaf Patel, IND, BOWL, 1, L
-Lakshmipathy Balaji, IND, BOWL, 1, L
-Vinay Kumar, IND, BOWL, 1, L
-Dhawal Kulkarni, IND, BOWL, 1, L
-Sreesanth, IND, BOWL, 1, L
-Pravin Tambe, IND, BOWL, 1, L
-Siddarth Kaul, IND, BOWL, 1, L
-Varun Aaron, IND, BOWL, 1, L
-Ashok Dinda, IND, BOWL, 1, L
-Shahbaz Nadeem, IND, BOWL, 1, L
-Lasith Malinga, SL, BOWL, 4, L
-Muttiah Muralitharan, SL, BOWL, 3, L
-Dale Steyn, RSA, BOWL, 3, L
-Morne Morkel, RSA, BOWL, 2, L
-Imran Tahir, RSA, BOWL, 2, L
-Shane Warne, AUS, BOWL, 3, L
-Brett Lee, AUS, BOWL, 2, L
-Mitchell Johnson, AUS, BOWL, 2, L
-Glenn McGrath, AUS, BOWL, 2, L
-Andrew Tye, AUS, BOWL, 2, L
-Shaun Tait, AUS, BOWL, 1, L
-Dirk Nannes, AUS, BOWL, 1, L
-Doug Bollinger, AUS, BOWL, 1, L
-Ryan Harris, AUS, BOWL, 1, L
-Nathan Coulter-Nile, AUS, BOWL, 1, L
-Shane Bond, NZ, BOWL, 2, L
-Mitchell McClenaghan, NZ, BOWL, 2, L
-Kyle Mills, NZ, BOWL, 1, L
-Sohail Tanvir, PAK, BOWL, 2, L
-Shoaib Akhtar, PAK, BOWL, 1, L
-Umar Gul, PAK, BOWL, 1, L
+Jasprit Bumrah, IND, BOWL, 4, R, 97
+Arshdeep Singh, IND, BOWL, 4, R, 88
+Kuldeep Yadav, IND, BOWL, 4, R, 89
+Yuzvendra Chahal, IND, BOWL, 4, R, 85
+Varun Chakaravarthy, IND, BOWL, 4, R, 88
+Mohammed Shami, IND, BOWL, 3, R, 82
+Mohammed Siraj, IND, BOWL, 3, R, 84
+Bhuvneshwar Kumar, IND, BOWL, 3, R, 84
+Ravi Bishnoi, IND, BOWL, 3, R, 80
+Prasidh Krishna, IND, BOWL, 3, R, 85
+Harshal Patel, IND, BOWL, 3, R, 81
+Harshit Rana, IND, BOWL, 3, R, 80
+Ravichandran Ashwin, IND, BOWL, 3, R, 78
+Deepak Chahar, IND, BOWL, 2, R, 77
+T. Natarajan, IND, BOWL, 2, R, 77
+Avesh Khan, IND, BOWL, 2, R, 77
+Mohit Sharma, IND, BOWL, 2, R, 75
+Mukesh Kumar, IND, BOWL, 2, R, 76
+Khaleel Ahmed, IND, BOWL, 2, R, 78
+Tushar Deshpande, IND, BOWL, 2, R, 75
+Akash Deep, IND, BOWL, 2, R, 75
+Mayank Yadav, IND, BOWL, 2, R, 77
+Mohsin Khan, IND, BOWL, 2, R, 75
+Yash Dayal, IND, BOWL, 2, R, 76
+Vaibhav Arora, IND, BOWL, 2, R, 74
+Sandeep Sharma, IND, BOWL, 2, R, 76
+Rahul Chahar, IND, BOWL, 2, R, 74
+Sai Kishore, IND, BOWL, 2, R, 77
+Anshul Kamboj, IND, BOWL, 2, R, 76
+Digvesh Rathi, IND, BOWL, 2, R, 77
+Umesh Yadav, IND, BOWL, 2, R, 72
+Ishant Sharma, IND, BOWL, 2, R, 72
+Jaydev Unadkat, IND, BOWL, 2, R, 72
+Umran Malik, IND, BOWL, 1, R, 65
+Kartik Tyagi, IND, BOWL, 1, R, 65
+Piyush Chawla, IND, BOWL, 1, R, 65
+Amit Mishra, IND, BOWL, 1, R, 65
+Rasikh Salam Dar, IND, BOWL, 1, R, 65
+Prince Yadav, IND, BOWL, 1, R, 65
+Vignesh Puthur, IND, BOWL, 1, R, 65
+Ashwani Kumar, IND, BOWL, 1, R, 65
+Akash Madhwal, IND, BOWL, 1, R, 65
+Kuldeep Sen, IND, BOWL, 1, R, 65
+Navdeep Saini, IND, BOWL, 1, R, 65
+Simarjeet Singh, IND, BOWL, 1, R, 65
+Mukesh Choudhary, IND, BOWL, 1, R, 65
+Suyash Sharma, IND, BOWL, 1, R, 65
+Rashid Khan, AFG, BOWL, 4, R, 93
+Noor Ahmad, AFG, BOWL, 3, R, 86
+Fazalhaq Farooqi, AFG, BOWL, 2, R, 75
+Naveen-ul-Haq, AFG, BOWL, 2, R, 76
+Kagiso Rabada, RSA, BOWL, 4, R, 88
+Anrich Nortje, RSA, BOWL, 3, R, 82
+Lungi Ngidi, RSA, BOWL, 2, R, 78
+Gerald Coetzee, RSA, BOWL, 2, R, 75
+Keshav Maharaj, RSA, BOWL, 1, R, 65
+Nandre Burger, RSA, BOWL, 1, R, 65
+Kwena Maphaka, RSA, BOWL, 1, R, 65
+Trent Boult, NZ, BOWL, 4, R, 88
+Lockie Ferguson, NZ, BOWL, 3, R, 81
+Tim Southee, NZ, BOWL, 1, R, 65
+Pat Cummins, AUS, BOWL, 4, R, 87
+Josh Hazlewood, AUS, BOWL, 4, R, 89
+Mitchell Starc, AUS, BOWL, 4, R, 87
+Adam Zampa, AUS, BOWL, 2, R, 77
+Jason Behrendorff, AUS, BOWL, 2, R, 74
+Spencer Johnson, AUS, BOWL, 2, R, 73
+Nathan Ellis, AUS, BOWL, 2, R, 75
+Riley Meredith, AUS, BOWL, 1, R, 65
+Jofra Archer, ENG, BOWL, 4, R, 86
+Mark Wood, ENG, BOWL, 2, R, 76
+Reece Topley, ENG, BOWL, 1, R, 65
+Chris Jordan, ENG, BOWL, 1, R, 65
+Matheesha Pathirana, SL, BOWL, 3, R, 84
+Wanindu Hasaranga, SL, BOWL, 3, R, 83
+Maheesh Theekshana, SL, BOWL, 2, R, 77
+Eshan Malinga, SL, BOWL, 2, R, 77
+Dushmantha Chameera, SL, BOWL, 1, R, 65
+Nuwan Thushara, SL, BOWL, 1, R, 65
+Alzarri Joseph, WI, BOWL, 2, R, 75
+Mustafizur Rahman, BAN, BOWL, 2, R, 77
+Anil Kumble, IND, BOWL, 3, L, 85
+Harbhajan Singh, IND, BOWL, 3, L, 86
+Zaheer Khan, IND, BOWL, 3, L, 86
+Ashish Nehra, IND, BOWL, 2, L, 82
+Praveen Kumar, IND, BOWL, 2, L, 79
+RP Singh, IND, BOWL, 2, L, 80
+Pragyan Ojha, IND, BOWL, 2, L, 79
+Munaf Patel, IND, BOWL, 1, L, 65
+Lakshmipathy Balaji, IND, BOWL, 1, L, 65
+Vinay Kumar, IND, BOWL, 1, L, 65
+Dhawal Kulkarni, IND, BOWL, 1, L, 65
+Sreesanth, IND, BOWL, 1, L, 65
+Pravin Tambe, IND, BOWL, 1, L, 65
+Siddarth Kaul, IND, BOWL, 1, L, 65
+Varun Aaron, IND, BOWL, 1, L, 65
+Ashok Dinda, IND, BOWL, 1, L, 65
+Shahbaz Nadeem, IND, BOWL, 1, L, 65
+Lasith Malinga, SL, BOWL, 4, L, 95
+Muttiah Muralitharan, SL, BOWL, 3, L, 88
+Dale Steyn, RSA, BOWL, 3, L, 91
+Morne Morkel, RSA, BOWL, 2, L, 82
+Imran Tahir, RSA, BOWL, 2, L, 83
+Shane Warne, AUS, BOWL, 3, L, 88
+Brett Lee, AUS, BOWL, 2, L, 80
+Mitchell Johnson, AUS, BOWL, 2, L, 82
+Glenn McGrath, AUS, BOWL, 2, L, 80
+Andrew Tye, AUS, BOWL, 2, L, 80
+Shaun Tait, AUS, BOWL, 1, L, 65
+Dirk Nannes, AUS, BOWL, 1, L, 65
+Doug Bollinger, AUS, BOWL, 1, L, 65
+Ryan Harris, AUS, BOWL, 1, L, 65
+Nathan Coulter-Nile, AUS, BOWL, 1, L, 65
+Shane Bond, NZ, BOWL, 2, L, 79
+Mitchell McClenaghan, NZ, BOWL, 2, L, 80
+Kyle Mills, NZ, BOWL, 1, L, 65
+Sohail Tanvir, PAK, BOWL, 2, L, 81
+Shoaib Akhtar, PAK, BOWL, 1, L, 65
+Umar Gul, PAK, BOWL, 1, L, 65
 
-Hardik Pandya, IND, AR, 4, R
-Ravindra Jadeja, IND, AR, 4, R
-Axar Patel, IND, AR, 4, R
-Washington Sundar, IND, AR, 3, R
-Shivam Dube, IND, AR, 3, R
-Riyan Parag, IND, AR, 3, R
-Krunal Pandya, IND, AR, 3, R
-Nitish Kumar Reddy, IND, AR, 3, R
-Venkatesh Iyer, IND, AR, 3, R
-Shardul Thakur, IND, AR, 2, R
-Rahul Tewatia, IND, AR, 2, R
-Shahbaz Ahmed, IND, AR, 2, R
-Ramandeep Singh, IND, AR, 2, R
-Naman Dhir, IND, AR, 2, R
-Deepak Hooda, IND, AR, 1, R
-Vijay Shankar, IND, AR, 1, R
-Arshad Khan, IND, AR, 1, R
-Mahipal Lomror, IND, AR, 1, R
-Lalit Yadav, IND, AR, 1, R
-Andre Russell, WI, AR, 4, R
-Sunil Narine, WI, AR, 4, R
-Romario Shepherd, WI, AR, 2, R
-Jason Holder, WI, AR, 2, R
-Kyle Mayers, WI, AR, 2, R
-Glenn Maxwell, AUS, AR, 3, R
-Mitchell Marsh, AUS, AR, 3, R
-Cameron Green, AUS, AR, 3, R
-Marcus Stoinis, AUS, AR, 3, R
-Matthew Short, AUS, AR, 1, R
-Cooper Connolly, AUS, AR, 1, R
-Mitchell Owen, AUS, AR, 1, R
-Marco Jansen, RSA, AR, 3, R
-Sam Curran, ENG, AR, 3, R
-Liam Livingstone, ENG, AR, 3, R
-Will Jacks, ENG, AR, 3, R
-Ben Stokes, ENG, AR, 3, R
-Moeen Ali, ENG, AR, 2, R
-Jamie Overton, ENG, AR, 2, R
-Rachin Ravindra, NZ, AR, 3, R
-Glenn Phillips, NZ, AR, 2, R
-Mitchell Santner, NZ, AR, 2, R
-Michael Bracewell, NZ, AR, 1, R
-Azmatullah Omarzai, AFG, AR, 2, R
-Mohammad Nabi, AFG, AR, 1, R
-Gulbadin Naib, AFG, AR, 1, R
-Sikandar Raza, ZIM, AR, 2, R
-Dasun Shanaka, SL, AR, 1, R
-Kamindu Mendis, SL, AR, 1, R
-Yuvraj Singh, IND, AR, 4, L
-Yusuf Pathan, IND, AR, 3, L
-Irfan Pathan, IND, AR, 2, L
-Kedar Jadhav, IND, AR, 1, L
-Stuart Binny, IND, AR, 1, L
-Krishnappa Gowtham, IND, AR, 1, L
-Abhishek Nayar, IND, AR, 1, L
-Rajat Bhatia, IND, AR, 1, L
-Pawan Negi, IND, AR, 1, L
-Jacques Kallis, RSA, AR, 4, L
-Albie Morkel, RSA, AR, 2, L
-Chris Morris, RSA, AR, 2, L
-Shane Watson, AUS, AR, 4, L
-Andrew Symonds, AUS, AR, 2, L
-James Faulkner, AUS, AR, 2, L
-Daniel Christian, AUS, AR, 1, L
-Ben Cutting, AUS, AR, 1, L
-Moises Henriques, AUS, AR, 1, L
-Kieron Pollard, WI, AR, 4, L
-Dwayne Bravo, WI, AR, 3, L
-Carlos Brathwaite, WI, AR, 1, L
-Darren Sammy, WI, AR, 1, L
-Andrew Flintoff, ENG, AR, 1, L
-Ravi Bopara, ENG, AR, 1, L
-Tom Curran, ENG, AR, 1, L
-Chris Woakes, ENG, AR, 1, L
-Angelo Mathews, SL, AR, 2, L
-Thisara Perera, SL, AR, 1, L
-Corey Anderson, NZ, AR, 1, L
-Jacob Oram, NZ, AR, 1, L
-Shakib Al Hasan, BAN, AR, 2, L
-Shahid Afridi, PAK, AR, 2, L
+Hardik Pandya, IND, AR, 4, R, 89
+Ravindra Jadeja, IND, AR, 4, R, 86
+Axar Patel, IND, AR, 4, R, 86
+Washington Sundar, IND, AR, 3, R, 81
+Shivam Dube, IND, AR, 3, R, 83
+Riyan Parag, IND, AR, 3, R, 82
+Krunal Pandya, IND, AR, 3, R, 82
+Nitish Kumar Reddy, IND, AR, 3, R, 81
+Venkatesh Iyer, IND, AR, 3, R, 80
+Shardul Thakur, IND, AR, 2, R, 74
+Rahul Tewatia, IND, AR, 2, R, 75
+Shahbaz Ahmed, IND, AR, 2, R, 74
+Ramandeep Singh, IND, AR, 2, R, 74
+Naman Dhir, IND, AR, 2, R, 75
+Deepak Hooda, IND, AR, 1, R, 65
+Vijay Shankar, IND, AR, 1, R, 65
+Arshad Khan, IND, AR, 1, R, 65
+Mahipal Lomror, IND, AR, 1, R, 65
+Lalit Yadav, IND, AR, 1, R, 65
+Andre Russell, WI, AR, 4, R, 89
+Sunil Narine, WI, AR, 4, R, 90
+Romario Shepherd, WI, AR, 2, R, 80
+Jason Holder, WI, AR, 2, R, 74
+Kyle Mayers, WI, AR, 2, R, 74
+Glenn Maxwell, AUS, AR, 3, R, 82
+Mitchell Marsh, AUS, AR, 3, R, 85
+Cameron Green, AUS, AR, 3, R, 84
+Marcus Stoinis, AUS, AR, 3, R, 82
+Matthew Short, AUS, AR, 1, R, 65
+Cooper Connolly, AUS, AR, 1, R, 65
+Mitchell Owen, AUS, AR, 1, R, 65
+Marco Jansen, RSA, AR, 3, R, 84
+Sam Curran, ENG, AR, 3, R, 82
+Liam Livingstone, ENG, AR, 3, R, 81
+Will Jacks, ENG, AR, 3, R, 82
+Ben Stokes, ENG, AR, 3, R, 83
+Moeen Ali, ENG, AR, 2, R, 77
+Jamie Overton, ENG, AR, 2, R, 76
+Rachin Ravindra, NZ, AR, 3, R, 82
+Glenn Phillips, NZ, AR, 2, R, 77
+Mitchell Santner, NZ, AR, 2, R, 77
+Michael Bracewell, NZ, AR, 1, R, 65
+Azmatullah Omarzai, AFG, AR, 2, R, 79
+Mohammad Nabi, AFG, AR, 1, R, 65
+Gulbadin Naib, AFG, AR, 1, R, 65
+Sikandar Raza, ZIM, AR, 2, R, 75
+Dasun Shanaka, SL, AR, 1, R, 65
+Kamindu Mendis, SL, AR, 1, R, 65
+Yuvraj Singh, IND, AR, 4, L, 87
+Yusuf Pathan, IND, AR, 3, L, 84
+Irfan Pathan, IND, AR, 2, L, 80
+Kedar Jadhav, IND, AR, 1, L, 65
+Stuart Binny, IND, AR, 1, L, 65
+Krishnappa Gowtham, IND, AR, 1, L, 65
+Abhishek Nayar, IND, AR, 1, L, 65
+Rajat Bhatia, IND, AR, 1, L, 65
+Pawan Negi, IND, AR, 1, L, 65
+Jacques Kallis, RSA, AR, 4, L, 89
+Albie Morkel, RSA, AR, 2, L, 81
+Chris Morris, RSA, AR, 2, L, 81
+Shane Watson, AUS, AR, 4, L, 93
+Andrew Symonds, AUS, AR, 2, L, 80
+James Faulkner, AUS, AR, 2, L, 80
+Daniel Christian, AUS, AR, 1, L, 65
+Ben Cutting, AUS, AR, 1, L, 65
+Moises Henriques, AUS, AR, 1, L, 65
+Kieron Pollard, WI, AR, 4, L, 90
+Dwayne Bravo, WI, AR, 3, L, 89
+Carlos Brathwaite, WI, AR, 1, L, 65
+Darren Sammy, WI, AR, 1, L, 65
+Andrew Flintoff, ENG, AR, 1, L, 65
+Ravi Bopara, ENG, AR, 1, L, 65
+Tom Curran, ENG, AR, 1, L, 65
+Chris Woakes, ENG, AR, 1, L, 65
+Angelo Mathews, SL, AR, 2, L, 76
+Thisara Perera, SL, AR, 1, L, 65
+Corey Anderson, NZ, AR, 1, L, 65
+Jacob Oram, NZ, AR, 1, L, 65
+Shakib Al Hasan, BAN, AR, 2, L, 80
+Shahid Afridi, PAK, AR, 2, L, 75
 
-MS Dhoni, IND, WK, 4, R
-Rishabh Pant, IND, WK, 4, R
-KL Rahul, IND, WK, 4, R
-Sanju Samson, IND, WK, 4, R
-Ishan Kishan, IND, WK, 3, R
-Dhruv Jurel, IND, WK, 3, R
-Prabhsimran Singh, IND, WK, 3, R
-Jitesh Sharma, IND, WK, 2, R
-Dinesh Karthik, IND, WK, 2, R
-Abishek Porel, IND, WK, 2, R
-Wriddhiman Saha, IND, WK, 1, R
-Anuj Rawat, IND, WK, 1, R
-Kumar Kushagra, IND, WK, 1, R
-Vishnu Vinod, IND, WK, 1, R
-Robin Minz, IND, WK, 1, R
-KS Bharat, IND, WK, 1, R
-Salil Arora, IND, WK, 1, R
-Kartik Sharma, IND, WK, 1, R
-Jos Buttler, ENG, WK, 4, R
-Phil Salt, ENG, WK, 4, R
-Jonny Bairstow, ENG, WK, 2, R
-Jordan Cox, ENG, WK, 1, R
-Heinrich Klaasen, RSA, WK, 4, R
-Quinton de Kock, RSA, WK, 3, R
-Tristan Stubbs, RSA, WK, 3, R
-Ryan Rickelton, RSA, WK, 2, R
-Donovan Ferreira, RSA, WK, 1, R
-Nicholas Pooran, WI, WK, 4, R
-Shai Hope, WI, WK, 2, R
-Devon Conway, NZ, WK, 3, R
-Josh Inglis, AUS, WK, 2, R
-Matthew Wade, AUS, WK, 1, R
-Rahmanullah Gurbaz, AFG, WK, 2, R
-Kusal Mendis, SL, WK, 1, R
-Parthiv Patel, IND, WK, 2, L
-Naman Ojha, IND, WK, 1, L
-Adam Gilchrist, AUS, WK, 4, L
-Alex Carey, AUS, WK, 1, L
-Kumar Sangakkara, SL, WK, 3, L
-Mark Boucher, RSA, WK, 2, L
-Sam Billings, ENG, WK, 1, L
-Luke Ronchi, NZ, WK, 1, L
-Kamran Akmal, PAK, WK, 1, L
+MS Dhoni, IND, WK, 4, R, 80
+Rishabh Pant, IND, WK, 4, R, 85
+KL Rahul, IND, WK, 4, R, 86
+Sanju Samson, IND, WK, 4, R, 86
+Ishan Kishan, IND, WK, 3, R, 84
+Dhruv Jurel, IND, WK, 3, R, 81
+Prabhsimran Singh, IND, WK, 3, R, 83
+Jitesh Sharma, IND, WK, 2, R, 78
+Dinesh Karthik, IND, WK, 2, R, 76
+Abishek Porel, IND, WK, 2, R, 77
+Wriddhiman Saha, IND, WK, 1, R, 65
+Anuj Rawat, IND, WK, 1, R, 65
+Kumar Kushagra, IND, WK, 1, R, 65
+Vishnu Vinod, IND, WK, 1, R, 65
+Robin Minz, IND, WK, 1, R, 65
+KS Bharat, IND, WK, 1, R, 65
+Salil Arora, IND, WK, 1, R, 65
+Kartik Sharma, IND, WK, 1, R, 65
+Jos Buttler, ENG, WK, 4, R, 90
+Phil Salt, ENG, WK, 4, R, 87
+Jonny Bairstow, ENG, WK, 2, R, 79
+Jordan Cox, ENG, WK, 1, R, 65
+Heinrich Klaasen, RSA, WK, 4, R, 91
+Quinton de Kock, RSA, WK, 3, R, 84
+Tristan Stubbs, RSA, WK, 3, R, 83
+Ryan Rickelton, RSA, WK, 2, R, 79
+Donovan Ferreira, RSA, WK, 1, R, 65
+Nicholas Pooran, WI, WK, 4, R, 90
+Shai Hope, WI, WK, 2, R, 76
+Devon Conway, NZ, WK, 3, R, 83
+Josh Inglis, AUS, WK, 2, R, 79
+Matthew Wade, AUS, WK, 1, R, 65
+Rahmanullah Gurbaz, AFG, WK, 2, R, 78
+Kusal Mendis, SL, WK, 1, R, 65
+Parthiv Patel, IND, WK, 2, L, 78
+Naman Ojha, IND, WK, 1, L, 65
+Adam Gilchrist, AUS, WK, 4, L, 89
+Alex Carey, AUS, WK, 1, L, 65
+Kumar Sangakkara, SL, WK, 3, L, 84
+Mark Boucher, RSA, WK, 2, L, 76
+Sam Billings, ENG, WK, 1, L, 65
+Luke Ronchi, NZ, WK, 1, L, 65
+Kamran Akmal, PAK, WK, 1, L, 65
 `;
