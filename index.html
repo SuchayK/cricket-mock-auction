@@ -133,6 +133,7 @@ tr.gone td{color:var(--mute);text-decoration:line-through}
 <div id="toast" class="toast" hidden></div>
 
 <script src="peerjs.min.js"></script>
+<script src="players.js"></script>
 <script>
 {
 /* ---------- default player pools (from the IPL 2026 chat) ---------- */
@@ -283,6 +284,51 @@ function parsePools(text) {
   return { pools: pools.filter(p => p.ids.length), db, errors };
 }
 
+/* ---------- random draw from the player bank (players.js) ---------- */
+const POOL_NAME = { BAT: 'Batsmen', BOWL: 'Bowlers', AR: 'All-rounders', WK: 'Wicketkeepers' };
+const DRAW0 = { src: 'recent', pools: 8, bonus: true };
+const keyOf = n => n.toLowerCase().replace(/[^a-z0-9]/g, '');
+function bank() {
+  return (window.PLAYER_DB || '').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//')).map(l => {
+    const f = l.split(',').map(x => x.trim());
+    return { name: f[0], country: (f[1] || 'IND').toUpperCase(), role: roleFrom(f[2]), tier: Math.max(1, Math.min(4, Math.round(+f[3]) || 1)), era: (f[4] || 'R').toUpperCase() };
+  }).filter(p => p.name && p.role);
+}
+// weighted pick without repeats: stars come up more often, last auction's players less often
+function pickW(list, n, avoid) {
+  const c = list.slice(), out = [];
+  while (out.length < n && c.length) {
+    const w = c.map(p => p.tier * (avoid.has(keyOf(p.name)) ? 0.15 : 1));
+    let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
+    while (i < c.length - 1 && (r -= w[i]) > 0) i++;
+    out.push(c.splice(i, 1)[0]);
+  }
+  return out;
+}
+function drawText(d) {
+  if (d.src === 'chat') return DEFAULT_POOLS;
+  const avoid = new Set(store.get('ma-last') || []), used = new Set(), out = [];
+  const all = bank().filter(p => d.src === 'all' || p.era === 'R');
+  const fmt = (p, withRole) => `${p.name}, ${p.country}, ${p.tier / 2}${withRole ? ', ' + p.role : ''}`;
+  const order = ['BAT', 'BOWL', 'AR', 'WK'];
+  for (let i = 0; i < d.pools; i++) {
+    const role = order[i % 4], free = all.filter(p => p.role === role && !used.has(keyOf(p.name)));
+    const os = free.filter(p => p.country !== 'IND'), ind = free.filter(p => p.country === 'IND');
+    const nOs = Math.min(os.length, 2 + Math.floor(Math.random() * 3)); // 2-4 overseas per pool
+    const pick = [...pickW(os, nOs, avoid), ...pickW(ind, 8 - nOs, avoid)];
+    if (pick.length < 8) pick.push(...pickW(free.filter(p => !pick.includes(p)), 8 - pick.length, avoid));
+    if (!pick.length) continue;
+    pick.forEach(p => used.add(keyOf(p.name)));
+    for (let j = pick.length - 1; j > 0; j--) { const k = Math.floor(Math.random() * (j + 1));[pick[j], pick[k]] = [pick[k], pick[j]] }
+    out.push('# ' + POOL_NAME[role], ...pick.map(p => fmt(p)), '');
+  }
+  if (d.bonus) {
+    const pick = pickW(all.filter(p => p.country === 'IND' && !used.has(keyOf(p.name))), 8, avoid);
+    if (pick.length) out.push('# Bonus: All-Indian', ...pick.map(p => fmt(p, true)));
+  }
+  return out.join('\n').trim();
+}
+
 /* ---------- shared helpers on state ---------- */
 const P = id => S.db[id] || { name: id, country: '?', base: 0, role: 'BAT', os: false };
 const player = c => S.players.find(p => p.cid === c);
@@ -306,8 +352,8 @@ const unsoldIds = () => Object.keys(S.seen || {}).filter(id => !ownerOf(id));
 function newState(code, play) {
   S = {
     code, host: cid, phase: 'lobby',
-    settings: { purse: 10000, inc: 'tier', timer: 15, maxSquad: 18, maxOs: 8, shuffle: false },
-    text: DEFAULT_POOLS, players: [], pools: [], db: {}, poolIdx: 0, queue: [], lot: 0, cur: null,
+    settings: { purse: 10000, inc: 'tier', timer: 15, maxSquad: 18, maxOs: 8, shuffle: false, draw: { ...DRAW0 } },
+    text: drawText(DRAW0), players: [], pools: [], db: {}, poolIdx: 0, queue: [], lot: 0, cur: null,
     results: [], seen: {}, ratings: {}, paused: false, deadline: 0, pausedRem: 0, resultUntil: 0, prev: null, seq: 0
   };
   if (play) addPlayer(cid, me.name, me.team);
@@ -381,13 +427,22 @@ function apply(from, m) {
           break;
         }
         case 'text': if (S.phase === 'lobby') S.text = String(m.v).slice(0, 20000); break;
-        case 'reset-text': if (S.phase === 'lobby') S.text = DEFAULT_POOLS; break;
+        case 'draw': {
+          if (S.phase !== 'lobby') return '';
+          const d = S.settings.draw = S.settings.draw || { ...DRAW0 };
+          if (m.k === 'src' && ['recent', 'all', 'chat'].includes(m.v)) d.src = m.v;
+          if (m.k === 'pools' && [4, 8, 12].includes(+m.v)) d.pools = +m.v;
+          if (m.k === 'bonus') d.bonus = !!m.v;
+          S.text = drawText(d); break;
+        }
+        case 'redraw': if (S.phase === 'lobby') S.text = drawText(S.settings.draw || DRAW0); break;
         case 'kick': if (S.phase === 'lobby') S.players = S.players.filter(x => x.cid !== m.c || x.cid === S.host); break;
         case 'start': {
           const r = parsePools(S.text);
           if (r.errors.length || !r.pools.length) return 'Fix the player list first';
           if (S.players.length < 2) return 'You need at least 2 teams to start';
           S.pools = r.pools; S.db = r.db; S.poolIdx = 0; S.phase = 'reveal';
+          store.set('ma-last', Object.keys(r.db)); // next draw favours different players
           S.players.forEach(x => { x.purse = S.settings.purse; x.squad = [] });
           break;
         }
@@ -516,7 +571,7 @@ function renderHome() {
     <div>
       <h1>Cricket mock auction</h1>
       <p>Live IPL-style bidding for 2–4 friends. Pools are revealed one at a time, every player goes under the hammer, and the clock decides.</p>
-      <div class="facts"><div><b>8+1</b><span>player pools</span></div><div><b>72</b><span>IPL 2026 players</span></div><div><b>₹100 Cr</b><span>purse per team</span></div></div>
+      <div class="facts"><div><b>330+</b><span>IPL players, 2008–2026</span></div><div><b>72</b><span>drawn fresh every auction</span></div><div><b>₹100 Cr</b><span>purse per team</span></div></div>
     </div>
     ${BALL}
   </section>
@@ -605,12 +660,18 @@ function renderLobby() {
     <tr><td>Purse per team</td><td class="num">${money(st.purse)}</td></tr><tr><td>Bid timer</td><td class="num">${st.timer}s, resets on each bid</td></tr>
     <tr><td>Max squad / overseas</td><td class="num">${st.maxSquad} / ${st.maxOs}</td></tr><tr><td>Bid increment</td><td class="num">${incName[st.inc]}</td></tr></tbody></table>`);
   const sum = `<ul class="poolsum">${r.pools.map((p, i) => `<li><span>${i + 1}. ${esc(p.name)}</span><span class="mute">${p.ids.length} players</span></li>`).join('')}</ul>`;
-  patch('l-pools', H ? `${sum}<details style="margin-top:12px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Edit the player list</summary>
-      <p class="small mute">One pool per <code>#</code> heading. Each line: <code>Name, Country, Base price in Cr</code>, plus an optional role (BAT, BOWL, AR, WK) when the heading isn't a role. IND counts as Indian; any other country is overseas. A player listed twice is auctioned once: if already sold, they are skipped.</p>
+  const d = S.settings.draw || DRAW0;
+  patch('l-pools', H ? `<div class="sets">
+      <label>Players from<select data-draw="src">${[['recent', 'Recent seasons (2023–26)'], ['all', 'All-time (2008–26)'], ['chat', 'Original chat list']].map(([k, v]) => `<option value="${k}" ${d.src === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label>Number of pools<select data-draw="pools" ${d.src === 'chat' ? 'disabled' : ''}>${[4, 8, 12].map(n => `<option value="${n}" ${d.pools === n ? 'selected' : ''}>${n} pools of 8</option>`).join('')}</select></label>
+      <label class="chk" style="grid-column:1/-1"><input type="checkbox" data-draw="bonus" ${d.bonus ? 'checked' : ''} ${d.src === 'chat' ? 'disabled' : ''}> Add a bonus all-Indian pool</label></div>
+      ${sum}
+      <div class="row" style="margin-top:12px"><button class="sm" data-act="redraw" ${d.src === 'chat' ? 'disabled' : ''}>Shuffle a new draw</button><span class="small mute">Player names stay hidden until each pool is revealed.</span></div>
+      <details style="margin-top:8px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Peek at or edit the drawn players</summary>
+      <p class="small mute">One pool per <code>#</code> heading. Each line: <code>Name, Country, Base price in Cr</code>, plus an optional role (BAT, BOWL, AR, WK) when the heading isn't a role. IND counts as Indian; any other country is overseas.</p>
       <textarea id="l-text" spellcheck="false">${esc(S.text)}</textarea>
-      ${r.errors.length ? `<p class="err small">${r.errors.map(esc).join('<br>')}</p>` : ''}
-      <button class="sm ghost" data-act="reset-text">Restore the default list</button></details>`
-    : `${sum}<p class="small mute">Pools are revealed one at a time during the auction.</p>`);
+      ${r.errors.length ? `<p class="err small">${r.errors.map(esc).join('<br>')}</p>` : ''}</details>`
+    : `${sum}<p class="small mute">${d.src === 'chat' ? 'Using the original chat list.' : `A fresh random draw from ${d.src === 'all' ? 'all-time' : 'recent'} IPL players.`} Pools are revealed one at a time.</p>`);
 }
 
 function teamsHtml() {
@@ -753,7 +814,8 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', e => {
   const el = e.target;
-  if (el.dataset.set) act({ t: 'set', k: el.dataset.set, v: el.type === 'checkbox' ? el.checked : el.value });
+  if (el.dataset.draw) act({ t: 'draw', k: el.dataset.draw, v: el.type === 'checkbox' ? el.checked : el.value });
+  else if (el.dataset.set) act({ t: 'set', k: el.dataset.set, v: el.type === 'checkbox' ? el.checked : el.value });
   else if (el.id === 'l-text') act({ t: 'text', v: el.value });
 });
 document.addEventListener('keydown', e => {
@@ -766,7 +828,7 @@ if (!window.Peer) { $('#app').innerHTML = '<p class="err">Could not load the net
 else if (CODE) {
   const saved = store.get('ma-host-' + CODE);
   if (saved && saved.host === cid) {
-    S = saved; startHost(CODE);
+    S = saved; S.settings.draw = S.settings.draw || { ...DRAW0 }; startHost(CODE);
     if (S.phase === 'bidding' && !S.paused) { S.paused = true; S.pausedRem = Math.max(5000, S.deadline - Date.now()) } // host came back: pause so nobody loses a lot
     commit();
   } else { startClient(CODE); render() }
