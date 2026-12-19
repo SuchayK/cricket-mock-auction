@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cricket mock auction</title>
+<meta name="description" content="Live IPL-style mock auction for 2 to 4 friends. Host a room, share the link, and bid on players pool by pool with a ₹100 Cr purse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1a5b;--bg2:#13247a;--card:#172b88;--line:#2c43a3;--ink:#f6f4ee;--mute:#aab6ea;--red:#ff3b4e;--ok:#3ee08f;--head:"Barlow Condensed",Impact,"Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:var(--head);font-weight:700;line-height:1.05;margin:0;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;font-weight:600;background:var(--bg2);border:1px solid var(--line)}
+button:hover:not(:disabled){filter:brightness(1.15)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{background:transparent}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input,select,textarea{background:#0a154a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;width:100%}
+textarea{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;min-height:320px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin:0 0 12px}
+label>input,label>select{margin-top:4px;color:var(--ink)}
+label.chk{display:flex;gap:10px;align-items:center;color:var(--ink)}
+label.chk input{width:22px;height:22px;margin:0}
+a{color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:16px}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.bar .brand{font-family:var(--head);font-size:24px;font-weight:700;display:flex;align-items:center;gap:8px;margin-right:auto}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:99px;background:#0a154a;border:1px solid var(--line);color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:50%;background:#777;display:inline-block}
+.dot.on{background:var(--ok)}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:#111;padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 8px 30px #0008;z-index:9;max-width:90vw}
+.err{color:#ffb3ba}
+
+/* home */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:32px;align-items:center;padding:40px 0}
+.hero h1{font-size:clamp(44px,7vw,84px);text-transform:uppercase}
+.hero p{font-size:18px;color:var(--mute);max-width:36em}
+.hero svg{width:100%;max-width:420px;justify-self:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr);padding:16px 0}.hero svg{max-width:220px;order:-1}}
+.facts{display:flex;gap:24px;flex-wrap:wrap;margin:20px 0 0}
+.facts b{display:block;font-family:var(--head);font-size:34px;line-height:1}
+.facts span{font-size:13px;color:var(--mute)}
+
+/* lobby */
+.slots{display:grid;gap:10px}
+.slot{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#0f1f6b;border:1px solid var(--line)}
+.slot .sw{width:14px;height:40px;border-radius:4px;flex:none}
+.slot .nm{font-weight:700}
+.slot.empty{border-style:dashed;color:var(--mute)}
+.link{display:flex;gap:8px}
+.link input{font-size:14px}
+.code{font-family:var(--head);font-size:48px;letter-spacing:.08em}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px}
+.poolsum{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.poolsum li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;background:#0f1f6b;border-radius:8px;font-size:14px}
+
+/* game */
+.game{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;position:relative;overflow:hidden;min-height:420px}
+.stage:before{content:"";position:absolute;right:-120px;top:-120px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff6a78,#c8102e 60%,#7a0616);opacity:.22}
+.stage>*{position:relative}
+.kick{font-size:14px;color:var(--mute);text-transform:none}
+.pname{font-size:clamp(40px,6.5vw,72px);text-transform:uppercase;margin:6px 0 4px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px}
+.tag{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:#0a154a;border:1px solid var(--line)}
+.tag.os{background:#3b1a5e;border-color:#7a4cc2}
+.bidbox{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:18px 20px;border-radius:16px;background:#0a154a;border-left:8px solid var(--c,#556)}
+.bidbox .amt{font-family:var(--head);font-size:clamp(48px,8vw,84px);line-height:.95}
+.bidbox .who{font-size:18px;font-weight:700;color:var(--c,var(--mute))}
+.timer{height:10px;background:#0a154a;border-radius:99px;overflow:hidden;margin:16px 0 6px}
+.timer i{display:block;height:100%;background:var(--ok);width:100%;transition:background .2s}
+.timer i.low{background:var(--red)}
+.tline{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.tline b{color:var(--ink);font-size:18px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.acts .big{min-height:60px;font-size:20px;padding:0 28px;flex:1 1 220px}
+.why{font-size:14px;color:#ffd0d4;margin-top:8px;min-height:21px}
+.hist{list-style:none;margin:16px 0 0;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+.hist li{font-size:13px;padding:4px 10px;border-radius:8px;background:#0f1f6b;border-left:4px solid var(--c)}
+.stamp{display:inline-block;font-family:var(--head);font-size:clamp(56px,10vw,110px);line-height:1;padding:6px 22px;border:6px solid currentColor;border-radius:14px;transform:rotate(-4deg);margin:10px 0 14px;animation:pop .35s ease-out}
+.stamp.sold{color:var(--ok)}.stamp.unsold{color:var(--mute)}
+@keyframes pop{from{transform:rotate(-4deg) scale(1.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.stamp{animation:none}.timer i{transition:none}}
+.hostbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px dashed var(--line)}
+.hostbar .lbl{font-size:12px;color:var(--mute);width:100%}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.num,th.num{text-align:right;white-space:nowrap}
+tr.gone td{color:var(--mute);text-decoration:line-through}
+.side h3{font-size:22px;margin:0 0 10px}
+.side ol{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:6px}
+.side li{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:8px 10px;border-radius:8px;background:var(--card);border-left:4px solid var(--c,var(--line))}
+.side li.now{outline:2px solid #fff}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:16px}
+.team{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.team.me{outline:2px solid var(--c)}
+.team header{background:var(--c);color:#111;padding:10px 14px}
+.team header h3{font-size:24px}
+.team header div{font-size:13px;font-weight:600;opacity:.8}
+.team .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:12px 14px 6px}
+.team .stats b{display:block;font-family:var(--head);font-size:24px;line-height:1.1}
+.team .stats span{font-size:12px;color:var(--mute)}
+.team .roles{padding:0 14px 8px;font-size:12px;color:var(--mute)}
+.team ul{list-style:none;margin:0;padding:0 14px 12px;display:grid;gap:2px;max-height:300px;overflow:auto}
+.team ul li{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0;border-bottom:1px solid #ffffff10}
+.team ul li em{font-style:normal;color:var(--mute);font-size:12px}
+.rate{display:flex;gap:4px;flex-wrap:wrap}
+.rate button{min-height:40px;min-width:40px;padding:0;border-radius:8px}
+.rate button.on{background:var(--red);border-color:var(--red)}
+.lb li{font-size:16px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#d01c33"/><path d="M8 9c7 6 7 16 0 22M32 9c-7 6-7 16 0 22" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="2 2"/></svg>Mock Auction</div>
+  <span id="net" class="pill"><span class="dot"></span>offline</span>
+</div>
+<main class="wrap" id="app"><p class="mute">Loading…</p></main>
+<div id="toast" class="toast" hidden></div>
+
+<script src="peerjs.min.js"></script>
+<script>
+{
+/* ---------- default player pools (from the IPL 2026 chat) ---------- */
+const DEFAULT_POOLS = `# Batsmen
+Vaibhav Suryavanshi, IND, 2
+Shubman Gill, IND, 2
+David Miller, RSA, 1.5
+Virat Kohli, IND, 2
+Pathum Nissanka, SL, 1
+Sai Sudharsan, IND, 2
+Rahul Tripathi, IND, 1
+Sarfaraz Khan, IND, 1
+
+# Bowlers
+Kagiso Rabada, RSA, 2
+Bhuvneshwar Kumar, IND, 2
+Jofra Archer, ENG, 2
+Rashid Khan, AFG, 2
+Mohammed Siraj, IND, 1.5
+Eshan Malinga, SL, 1.5
+Anshul Kamboj, IND, 1
+Rasikh Salam Dar, IND, 1
+
+# All-rounders
+Hardik Pandya, IND, 2
+Cameron Green, AUS, 2
+Axar Patel, IND, 2
+Sunil Narine, WI, 1.5
+Riyan Parag, IND, 1.5
+Washington Sundar, IND, 1.5
+Cooper Connolly, AUS, 1
+Shivam Dube, IND, 1.5
+
+# Wicketkeepers
+Sanju Samson, IND, 2
+Heinrich Klaasen, RSA, 2
+Rishabh Pant, IND, 2
+Phil Salt, ENG, 2
+Ishan Kishan, IND, 2
+Dhruv Jurel, IND, 1.5
+Ryan Rickelton, RSA, 1.5
+Jitesh Sharma, IND, 1.5
+
+# Batsmen
+Abhishek Sharma, IND, 2
+Yashasvi Jaiswal, IND, 2
+Travis Head, AUS, 2
+Rajat Patidar, IND, 2
+Rinku Singh, IND, 1.5
+Tilak Varma, IND, 1.5
+Finn Allen, NZ, 1.5
+Nitish Rana, IND, 1
+
+# Bowlers
+Josh Hazlewood, AUS, 2
+Kuldeep Yadav, IND, 2
+T. Natarajan, IND, 1.5
+Kartik Tyagi, IND, 1.5
+Mohammed Shami, IND, 1.5
+Prince Yadav, IND, 1.5
+Mohsin Khan, IND, 1
+Fazalhaq Farooqi, AFG, 1
+
+# All-rounders
+Ravindra Jadeja, IND, 2
+Cameron Green, AUS, 2
+Krunal Pandya, IND, 1.5
+Jamie Overton, ENG, 1.5
+Axar Patel, IND, 2
+Nitish Kumar Reddy, IND, 1.5
+Will Jacks, ENG, 1.5
+Hardik Pandya, IND, 2
+
+# Wicketkeepers
+KL Rahul, IND, 2
+Jos Buttler, ENG, 2
+Prabhsimran Singh, IND, 1.5
+Quinton de Kock, RSA, 1.5
+Abishek Porel, IND, 1
+Salil Arora, IND, 1
+Kartik Sharma, IND, 1
+Jordan Cox, ENG, 0.5
+
+# Bonus: All-Indian
+Rohit Sharma, IND, 2, BAT
+Devdutt Padikkal, IND, 1.5, BAT
+Suryakumar Yadav, IND, 2, BAT
+Harshal Patel, IND, 1.5, BOWL
+Ravi Bishnoi, IND, 1.5, BOWL
+Deepak Chahar, IND, 1, BOWL
+Venkatesh Iyer, IND, 1.5, AR
+Shardul Thakur, IND, 1, AR`;
+
+const PREFIX = 'cricket-mock-auction-v1-';
+const COLORS = ['#ff4d5e', '#ffc23d', '#33d1b5', '#b48cff'];
+const ROLE = { BAT: 'Batter', BOWL: 'Bowler', AR: 'All-rounder', WK: 'Wicketkeeper' };
+const MAXP = 4;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = l => l >= 100 ? '₹' + (+(l / 100).toFixed(2)) + ' Cr' : '₹' + l + ' L';
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { } },
+  del(k) { try { localStorage.removeItem(k) } catch { } }
+};
+
+let cid = store.get('ma-cid');
+if (!cid) { cid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store.set('ma-cid', cid) }
+let me = store.get('ma-me') || { name: '', team: '' };
+
+const CODE = (location.hash.slice(1).match(/^[A-Za-z0-9]{4,8}$/) || [''])[0].toUpperCase();
+let isHost = false, S = null, peer = null, conn = null;
+const conns = new Map(); // host: conn -> cid
+let net = 'offline', joinErr = '', watching = false, joining = false;
+let remAt = 0, remVal = 0, rremAt = 0, rremVal = 0; // client clocks
+let confirmEnd = 0;
+
+/* ---------- parsing the player list ---------- */
+function roleFrom(s) {
+  s = (s || '').toLowerCase();
+  if (/wicket|keeper|\bwk\b/.test(s)) return 'WK';
+  if (/all.?round|\bar\b/.test(s)) return 'AR';
+  if (/bowl/.test(s)) return 'BOWL';
+  if (/bat/.test(s)) return 'BAT';
+  return '';
+}
+function parsePools(text) {
+  const pools = [], db = {}, errors = [];
+  let cur = null;
+  text.split('\n').forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line) return;
+    if (line.startsWith('#')) { cur = { name: line.replace(/^#+/, '').trim() || 'Pool', ids: [] }; cur.role = roleFrom(cur.name); pools.push(cur); return }
+    if (!cur) { cur = { name: 'Pool', ids: [], role: '' }; pools.push(cur) }
+    const f = line.split(',').map(x => x.trim());
+    const name = f[0], country = (f[1] || 'IND').toUpperCase();
+    let p = (f[2] || '').toLowerCase().replace(/[₹\s]|cr/g, ''), base;
+    if (/l$/.test(p)) base = Math.round(parseFloat(p) || 0); else base = Math.round((parseFloat(p) || 0) * 100);
+    const role = roleFrom(f[3]) || cur.role;
+    if (!name) return;
+    if (!base) { errors.push(`Line ${i + 1}: no base price for ${name}`); return }
+    if (!role) { errors.push(`Line ${i + 1}: add a role (BAT, BOWL, AR or WK) for ${name}`); return }
+    const id = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    db[id] = db[id] || { name, country, base, role, os: country !== 'IND' };
+    if (!cur.ids.includes(id)) cur.ids.push(id);
+  });
+  return { pools: pools.filter(p => p.ids.length), db, errors };
+}
+
+/* ---------- shared helpers on state ---------- */
+const P = id => S.db[id] || { name: id, country: '?', base: 0, role: 'BAT', os: false };
+const player = c => S.players.find(p => p.cid === c);
+const ownerOf = id => S.players.find(p => p.squad.some(x => x.id === id));
+const osCount = p => p.squad.filter(x => P(x.id).os).length;
+const incOf = b => { const m = S.settings.inc; if (m === 'ipl') return b < 100 ? 5 : b < 200 ? 10 : b < 300 ? 20 : 25; if (m === 'tier') return b < 500 ? 25 : 50; return +m };
+const nextBid = () => S.cur.by ? S.cur.bid + incOf(S.cur.bid) : P(S.cur.id).base;
+function bidBlock(p, amt) {
+  if (!p) return 'You are watching this auction';
+  if (S.phase !== 'bidding') return 'Bidding is closed';
+  if (S.paused) return 'Auction is paused';
+  if (S.cur.by === p.cid) return 'You are the highest bidder';
+  if (amt > p.purse) return `Not enough purse (${money(p.purse)} left)`;
+  if (p.squad.length >= S.settings.maxSquad) return `Squad full (${S.settings.maxSquad})`;
+  if (P(S.cur.id).os && osCount(p) >= S.settings.maxOs) return `Overseas slots full (${S.settings.maxOs})`;
+  return '';
+}
+const unsoldIds = () => Object.keys(S.seen || {}).filter(id => !ownerOf(id));
+
+/* ---------- host: the game engine ---------- */
+function newState(code, play) {
+  S = {
+    code, host: cid, phase: 'lobby',
+    settings: { purse: 10000, inc: 'tier', timer: 15, maxSquad: 18, maxOs: 8, shuffle: false },
+    text: DEFAULT_POOLS, players: [], pools: [], db: {}, poolIdx: 0, queue: [], lot: 0, cur: null,
+    results: [], seen: {}, ratings: {}, paused: false, deadline: 0, pausedRem: 0, resultUntil: 0, prev: null, seq: 0
+  };
+  if (play) addPlayer(cid, me.name, me.team);
+}
+function addPlayer(c, name, team) {
+  const used = S.players.map(p => p.color);
+  S.players.push({ cid: c, name: name.slice(0, 24), team: team.slice(0, 28), color: COLORS.find(x => !used.includes(x)) || COLORS[0], purse: S.settings.purse, squad: [], online: true });
+}
+const T = () => S.settings.timer * 1000;
+function openLot() {
+  const id = S.queue[S.lot];
+  S.cur = { id, bid: 0, by: null, hist: [] };
+  S.seen[id] = 1;
+  S.phase = 'bidding'; S.paused = false; S.deadline = Date.now() + T(); S.prev = null;
+}
+function finalize() {
+  S.prev = JSON.stringify({ ...S, prev: null });
+  const c = S.cur, p = c.by && player(c.by);
+  if (p) { p.purse -= c.bid; p.squad.push({ id: c.id, price: c.bid }); S.results.unshift({ id: c.id, c: p.cid, price: c.bid }) }
+  else S.results.unshift({ id: c.id, c: null });
+  S.phase = 'result'; S.paused = false; S.resultUntil = Date.now() + 5000;
+}
+function nextLot() { S.lot++; if (S.lot < S.queue.length) openLot(); else nextPool() }
+function nextPool() {
+  S.poolIdx++; S.cur = null; S.prev = null;
+  S.phase = S.poolIdx < S.pools.length ? 'reveal' : (unsoldIds().length ? 'unsold' : 'done');
+}
+function beginPool() {
+  let q = S.pools[S.poolIdx].ids.filter(id => !ownerOf(id));
+  if (S.settings.shuffle) q = q.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  if (!q.length) return nextPool();
+  S.queue = q; S.lot = 0; openLot();
+}
+
+// returns an error string, or '' on success
+function apply(from, m) {
+  const p = player(from), host = from === S.host;
+  switch (m.t) {
+    case 'join': {
+      if (p) { p.online = true; break }
+      const name = String(m.name || '').trim(), team = String(m.team || '').trim();
+      if (!name || !team) return 'Enter your name and team name';
+      if (S.phase !== 'lobby') return 'This auction has already started. You can watch.';
+      if (S.players.length >= MAXP) return 'This room is full (4 teams). You can watch.';
+      if (S.players.some(x => x.team.toLowerCase() === team.toLowerCase())) return 'That team name is taken';
+      addPlayer(from, name, team); break;
+    }
+    case 'bid': {
+      if (!S.cur || m.id !== S.cur.id) return 'That player has already gone';
+      const amt = Math.round(+m.amt);
+      if (!(amt >= nextBid())) return 'Someone bid first. Try again.';
+      const e = bidBlock(p, amt); if (e) return e;
+      S.cur.bid = amt; S.cur.by = from; S.cur.hist.unshift({ c: from, a: amt });
+      S.deadline = Math.max(S.deadline, Date.now() + T());
+      break;
+    }
+    case 'rate': {
+      if (S.phase !== 'done' || !p || m.target === from || !player(m.target)) return '';
+      const v = Math.max(1, Math.min(10, Math.round(+m.v))); if (!v) return '';
+      (S.ratings[from] = S.ratings[from] || {})[m.target] = v; break;
+    }
+    default: {
+      if (!host) return '';
+      const now = Date.now();
+      switch (m.t) {
+        case 'set': {
+          if (S.phase !== 'lobby') return '';
+          const v = m.k === 'shuffle' ? !!m.v : m.k === 'inc' ? String(m.v) : Math.max(1, Math.round(+m.v));
+          if (m.k === 'purse') { S.settings.purse = v * 100; S.players.forEach(x => x.purse = v * 100) }
+          else if (m.k in S.settings && (typeof v !== 'number' || v > 0)) S.settings[m.k] = v;
+          break;
+        }
+        case 'text': if (S.phase === 'lobby') S.text = String(m.v).slice(0, 20000); break;
+        case 'reset-text': if (S.phase === 'lobby') S.text = DEFAULT_POOLS; break;
+        case 'kick': if (S.phase === 'lobby') S.players = S.players.filter(x => x.cid !== m.c || x.cid === S.host); break;
+        case 'start': {
+          const r = parsePools(S.text);
+          if (r.errors.length || !r.pools.length) return 'Fix the player list first';
+          if (S.players.length < 2) return 'You need at least 2 teams to start';
+          S.pools = r.pools; S.db = r.db; S.poolIdx = 0; S.phase = 'reveal';
+          S.players.forEach(x => { x.purse = S.settings.purse; x.squad = [] });
+          break;
+        }
+        case 'begin': if (S.phase === 'reveal') beginPool(); break;
+        case 'skip-pool': if (S.phase === 'reveal') nextPool(); break;
+        case 'pause': if (!S.paused && (S.phase === 'bidding' || S.phase === 'result')) { S.paused = true; S.pausedRem = Math.max(0, (S.phase === 'bidding' ? S.deadline : S.resultUntil) - now) } break;
+        case 'resume': if (S.paused) { S.paused = false; if (S.phase === 'bidding') S.deadline = now + Math.max(S.pausedRem, 5000); else S.resultUntil = now + 2500 } break;
+        case 'sell': if (S.phase === 'bidding') finalize(); break;
+        case 'pass': if (S.phase === 'bidding') { S.cur.by = null; S.cur.bid = 0; finalize() } break;
+        case 'undo': if (S.phase === 'result' && S.prev) { const prev = JSON.parse(S.prev); prev.players.forEach(x => { const o = player(x.cid); x.online = o ? o.online : false }); S = prev; S.paused = true; S.pausedRem = T(); } break;
+        case 'next': if (S.phase === 'result') nextLot(); break;
+        case 'unsold-round': if (S.phase === 'unsold') { S.pools.push({ name: 'Unsold players', ids: unsoldIds() }); S.seen = {}; S.poolIdx = S.pools.length - 1; S.phase = 'reveal' } break;
+        case 'finish': S.phase = 'done'; S.cur = null; S.prev = null; break;
+        default: return '';
+      }
+    }
+  }
+  return '';
+}
+function act(m) {
+  if (isHost) { const e = apply(cid, m); if (e) toast(e); commit() }
+  else if (conn && conn.open) conn.send(m);
+  else toast('Not connected to the host yet');
+}
+function commit() {
+  S.seq++;
+  S.players.forEach(p => p.online = p.cid === cid || [...conns].some(([c, id]) => id === p.cid && c.open));
+  store.set('ma-host-' + S.code, S);
+  broadcast(); render();
+}
+function packet() {
+  const now = Date.now();
+  const { prev, ...pub } = S;
+  return { t: 'state', s: pub, canUndo: !!prev, rem: S.paused ? S.pausedRem : S.deadline - now, rrem: S.paused ? S.pausedRem : S.resultUntil - now };
+}
+function broadcast() { const pk = packet(); for (const [c] of conns) if (c.open) try { c.send(pk) } catch { } }
+
+setInterval(() => {
+  if (!isHost || !S || S.paused) return;
+  const n = Date.now();
+  if (S.phase === 'bidding' && n >= S.deadline) { finalize(); commit() }
+  else if (S.phase === 'result' && n >= S.resultUntil) { nextLot(); commit() }
+}, 200);
+
+/* ---------- networking ---------- */
+function setNet(v) { net = v; const el = $('#net'); el.innerHTML = `<span class="dot ${v === 'online' ? 'on' : ''}"></span>${esc(v === 'online' ? (isHost ? 'hosting · room ' + CODE : 'connected · room ' + CODE) : v)}`; }
+function startHost(code) {
+  isHost = true; setNet('opening room…');
+  peer = new Peer(PREFIX + code, { debug: 0 });
+  peer.on('open', () => setNet('online'));
+  peer.on('connection', c => {
+    c.on('open', () => { conns.set(c, null); c.send(packet()) });
+    c.on('data', m => {
+      if (!m || typeof m !== 'object' || !S) return;
+      if (m.t === 'hello' || m.t === 'join') {
+        const id = String(m.cid || '').slice(0, 40); if (!id || id === S.host) return;
+        conns.set(c, id);
+        if (m.t === 'join') { const e = apply(id, m); if (e) c.send({ t: 'err', msg: e, ctx: 'join' }) }
+        commit(); return;
+      }
+      const from = conns.get(c); if (!from) return;
+      if (!['bid', 'rate'].includes(m.t)) return; // host-only actions never come from the network
+      const e = apply(from, m); if (e) c.send({ t: 'err', msg: e }); else commit();
+    });
+    c.on('close', () => { conns.delete(c); commit() });
+    c.on('error', () => { });
+  });
+  peer.on('disconnected', () => { setNet('reconnecting…'); setTimeout(() => { try { peer.reconnect() } catch { } }, 1500) });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') { setNet('room busy, retrying…'); try { peer.destroy() } catch { } setTimeout(() => startHost(code), 4000) }
+    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) setNet('reconnecting…');
+  });
+}
+function startClient(code) {
+  setNet('connecting…');
+  peer = new Peer({ debug: 0 });
+  peer.on('open', connect);
+  peer.on('disconnected', () => setTimeout(() => { try { peer.reconnect() } catch { } }, 1500));
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable') { setNet('host not found, retrying…'); render(); setTimeout(connect, 3000) }
+    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) setNet('reconnecting…');
+  });
+  function connect() {
+    if (conn && conn.open) return;
+    conn = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
+    conn.on('open', () => {
+      setNet('online');
+      const auto = store.get('ma-joined-' + code);
+      conn.send(auto && me.name ? { t: 'join', cid, name: me.name, team: me.team } : { t: 'hello', cid });
+    });
+    conn.on('data', m => {
+      if (m.t === 'state') {
+        S = m.s; S.canUndo = m.canUndo;
+        const n = Date.now(); remAt = n; remVal = m.rem; rremAt = n; rremVal = m.rrem;
+        if (joining && player(cid)) { joining = false; joinErr = ''; store.set('ma-joined-' + code, 1) }
+        render();
+      } else if (m.t === 'err') {
+        if (m.ctx === 'join') { joining = false; joinErr = m.msg; store.del('ma-joined-' + code); render() } else toast(m.msg);
+      }
+    });
+    conn.on('close', () => { setNet('reconnecting…'); conn = null; setTimeout(connect, 2000) });
+  }
+}
+
+/* ---------- UI ---------- */
+let screen = '';
+function setScreen(name, html) { if (screen !== name) { screen = name; $('#app').innerHTML = html } }
+function patch(id, html) { const el = document.getElementById(id); if (el && el._h !== html) { el.innerHTML = html; el._h = html } }
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600) }
+const amHost = () => isHost && S && S.host === cid;
+const teamTag = p => p ? `<b style="color:${p.color}">${esc(p.team)}</b>` : '';
+
+function render() {
+  if (!CODE) return renderHome();
+  if (!S || (!isHost && !player(cid) && !watching)) return screen === 'join' ? refreshJoin() : renderJoin();
+  if (S.phase === 'lobby') return renderLobby();
+  return renderGame();
+}
+
+const BALL = `<svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="g" cx="35%" cy="32%" r="75%"><stop offset="0" stop-color="#ff7482"/><stop offset=".55" stop-color="#d0142f"/><stop offset="1" stop-color="#6d0414"/></radialGradient></defs><circle cx="100" cy="100" r="92" fill="url(#g)"/><path d="M52 24c38 36 38 116 0 152M148 24c-38 36-38 116 0 152" fill="none" stroke="#fff6" stroke-width="3"/><path d="M58 28c36 36 36 108 0 144M142 28c-36 36-36 108 0 144" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="5 6"/><ellipse cx="70" cy="62" rx="24" ry="14" fill="#fff" opacity=".18" transform="rotate(-30 70 62)"/></svg>`;
+
+function renderHome() {
+  setScreen('home', `
+  <section class="hero">
+    <div>
+      <h1>Cricket mock auction</h1>
+      <p>Live IPL-style bidding for 2–4 friends. Pools are revealed one at a time, every player goes under the hammer, and the clock decides.</p>
+      <div class="facts"><div><b>8+1</b><span>player pools</span></div><div><b>72</b><span>IPL 2026 players</span></div><div><b>₹100 Cr</b><span>purse per team</span></div></div>
+    </div>
+    ${BALL}
+  </section>
+  <div class="grid2">
+    <form class="panel" id="hostForm">
+      <h2 style="font-size:30px;margin-bottom:14px">Host an auction</h2>
+      <label>Your name<input id="h-name" required maxlength="24" autocomplete="nickname"></label>
+      <label>Your team name<input id="h-team" required maxlength="28" placeholder="e.g. Mumbai Mavericks"></label>
+      <label class="chk"><input type="checkbox" id="h-only"> I'm only running the auction, not bidding</label>
+      <button class="pri" style="width:100%">Create room</button>
+      <p class="small mute" style="margin:12px 0 0">You'll get a link to send to your friends. Keep this tab open: the auction runs in your browser.</p>
+    </form>
+    <form class="panel" id="codeForm">
+      <h2 style="font-size:30px;margin-bottom:14px">Join with a code</h2>
+      <label>Room code<input id="c-code" required maxlength="8" autocapitalize="characters" style="text-transform:uppercase"></label>
+      <button style="width:100%">Go to room</button>
+    </form>
+  </div>`);
+  $('#h-name').value = me.name; $('#h-team').value = me.team;
+}
+
+function renderJoin() {
+  setScreen('join', `
+  <section class="hero" style="padding-bottom:8px">
+    <div><p class="kick">You're invited to room</p><div class="code">${esc(CODE)}</div><p id="j-info"></p></div>${BALL}
+  </section>
+  <form class="panel" id="joinForm" style="max-width:520px">
+    <h2 style="font-size:30px;margin-bottom:14px">Join the auction</h2>
+    <label>Your name<input id="j-name" required maxlength="24" autocomplete="nickname"></label>
+    <label>Your team name<input id="j-team" required maxlength="28" placeholder="e.g. Chennai Chargers"></label>
+    <p id="j-err" class="err small"></p>
+    <div class="row"><button class="pri" id="j-btn">Join</button><button type="button" class="ghost" data-act="watch">Just watch</button></div>
+  </form>`);
+  $('#j-name').value = me.name; $('#j-team').value = me.team;
+  const info = !S ? (net.startsWith('host not found') ? 'Waiting for the host to open the room…' : 'Connecting to the host…')
+    : `${S.players.length} of ${MAXP} teams joined${S.phase !== 'lobby' ? ' · auction in progress' : ''}`;
+  $('#j-info').textContent = info;
+  $('#j-err').textContent = joinErr;
+  $('#j-btn').disabled = !conn || !conn.open || joining;
+}
+// keep join screen status fresh without wiping typed values
+function refreshJoin() {
+  if (screen !== 'join') return;
+  const i = $('#j-info'); if (!i) return;
+  i.textContent = !S ? (net.startsWith('host not found') ? 'Waiting for the host to open the room…' : 'Connecting to the host…')
+    : `${S.players.length} of ${MAXP} teams joined${S.phase !== 'lobby' ? ' · auction in progress' : ''}`;
+  $('#j-err').textContent = joinErr; $('#j-btn').disabled = !conn || !conn.open || joining;
+}
+
+function renderLobby() {
+  setScreen('lobby', `
+  <div class="grid2">
+    <section class="panel">
+      <p class="kick">Room</p><div class="code">${esc(S.code)}</div>
+      <p class="small mute" style="margin:4px 0 8px">Send this link to your friends:</p>
+      <div class="link"><input id="l-link" readonly><button class="sm" data-act="copy-link">Copy</button></div>
+      <h3 style="font-size:24px;margin:22px 0 10px">Teams</h3>
+      <div class="slots" id="l-slots"></div>
+      <div id="l-start" style="margin-top:18px"></div>
+    </section>
+    <section class="panel">
+      <h3 style="font-size:24px;margin-bottom:12px">Rules</h3>
+      <div id="l-sets"></div>
+      <h3 style="font-size:24px;margin:16px 0 10px">Player pools</h3>
+      <div id="l-pools"></div>
+    </section>
+  </div>`);
+  $('#l-link').value = location.href.split('#')[0] + '#' + S.code;
+  const H = amHost();
+  const slots = S.players.map(p => `<div class="slot"><span class="sw" style="background:${p.color}"></span><div style="flex:1"><div class="nm">${esc(p.team)}${p.cid === cid ? ' <span class="pill">you</span>' : ''}</div><div class="small mute">${esc(p.name)}${p.cid === S.host ? ' · host' : ''}</div></div><span class="dot ${p.online ? 'on' : ''}" title="${p.online ? 'online' : 'offline'}"></span>${H && p.cid !== S.host ? `<button class="sm ghost" data-act="kick" data-c="${esc(p.cid)}">Remove</button>` : ''}</div>`);
+  for (let i = S.players.length; i < MAXP; i++) slots.push(`<div class="slot empty">Waiting for a friend to join…</div>`);
+  patch('l-slots', slots.join(''));
+  const r = parsePools(S.text);
+  const ok = S.players.length >= 2 && !r.errors.length && r.pools.length;
+  patch('l-start', H ? `<button class="pri" style="width:100%;min-height:54px;font-size:18px" data-act="start" ${ok ? '' : 'disabled'}>Start the auction</button><p class="small mute" style="margin:8px 0 0">${S.players.length < 2 ? 'Needs at least 2 teams.' : 'Everyone in? Start when ready.'}</p>` : `<p class="mute">Waiting for the host to start…</p>`);
+  const st = S.settings;
+  const incName = { tier: '₹25 L, then ₹50 L from ₹5 Cr', ipl: 'IPL style (₹5 L → ₹25 L)', 10: '₹10 L', 25: '₹25 L', 50: '₹50 L' };
+  patch('l-sets', H ? `<div class="sets">
+    <label>Purse per team (₹ Cr)<input type="number" min="1" max="1000" data-set="purse" value="${st.purse / 100}"></label>
+    <label>Bid timer (seconds)<input type="number" min="3" max="120" data-set="timer" value="${st.timer}"></label>
+    <label>Max squad size<input type="number" min="1" max="99" data-set="maxSquad" value="${st.maxSquad}"></label>
+    <label>Max overseas players<input type="number" min="0" max="99" data-set="maxOs" value="${st.maxOs}"></label>
+    <label style="grid-column:1/-1">Bid increment<select data-set="inc">${Object.entries(incName).map(([k, v]) => `<option value="${k}" ${String(st.inc) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label class="chk" style="grid-column:1/-1"><input type="checkbox" data-set="shuffle" ${st.shuffle ? 'checked' : ''}> Shuffle player order inside each pool</label></div>`
+    : `<table><tbody>
+    <tr><td>Purse per team</td><td class="num">${money(st.purse)}</td></tr><tr><td>Bid timer</td><td class="num">${st.timer}s, resets on each bid</td></tr>
+    <tr><td>Max squad / overseas</td><td class="num">${st.maxSquad} / ${st.maxOs}</td></tr><tr><td>Bid increment</td><td class="num">${incName[st.inc]}</td></tr></tbody></table>`);
+  const sum = `<ul class="poolsum">${r.pools.map((p, i) => `<li><span>${i + 1}. ${esc(p.name)}</span><span class="mute">${p.ids.length} players</span></li>`).join('')}</ul>`;
+  patch('l-pools', H ? `${sum}<details style="margin-top:12px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Edit the player list</summary>
+      <p class="small mute">One pool per <code>#</code> heading. Each line: <code>Name, Country, Base price in Cr</code>, plus an optional role (BAT, BOWL, AR, WK) when the heading isn't a role. IND counts as Indian; any other country is overseas. A player listed twice is auctioned once: if already sold, they are skipped.</p>
+      <textarea id="l-text" spellcheck="false">${esc(S.text)}</textarea>
+      ${r.errors.length ? `<p class="err small">${r.errors.map(esc).join('<br>')}</p>` : ''}
+      <button class="sm ghost" data-act="reset-text">Restore the default list</button></details>`
+    : `${sum}<p class="small mute">Pools are revealed one at a time during the auction.</p>`);
+}
+
+function teamsHtml() {
+  return S.players.map(p => {
+    const spent = S.settings.purse - p.purse, roles = { BAT: 0, BOWL: 0, AR: 0, WK: 0 };
+    p.squad.forEach(x => roles[P(x.id).role]++);
+    return `<article class="team ${p.cid === cid ? 'me' : ''}" style="--c:${p.color}">
+      <header><h3>${esc(p.team)}</h3><div>${esc(p.name)}${p.cid === cid ? ' · you' : ''}${p.online ? '' : ' · offline'}</div></header>
+      <div class="stats"><div><b>${money(p.purse)}</b><span>purse left</span></div><div><b>${p.squad.length}/${S.settings.maxSquad}</b><span>players</span></div><div><b>${osCount(p)}/${S.settings.maxOs}</b><span>overseas</span></div></div>
+      <div class="roles">${roles.BAT} bat · ${roles.BOWL} bowl · ${roles.AR} AR · ${roles.WK} WK · spent ${money(spent)}</div>
+      <ul>${p.squad.map(x => `<li><span>${esc(P(x.id).name)} <em>${P(x.id).role}${P(x.id).os ? ' · OS' : ''}</em></span><b>${money(x.price)}</b></li>`).join('') || '<li class="mute">No players yet</li>'}</ul>
+    </article>`;
+  }).join('');
+}
+
+function renderGame() {
+  if (S.phase === 'done') return renderDone();
+  setScreen('game', `<div class="game"><section class="stage" id="g-stage"></section><aside class="side" id="g-side"></aside></div><section class="teams" id="g-teams"></section>`);
+  const H = amHost(), mine = player(cid);
+  const pool = S.pools[S.poolIdx];
+  const head = pool ? `<p class="kick">Pool ${S.poolIdx + 1} of ${S.pools.length} · ${esc(pool.name)}${S.phase !== 'reveal' && S.queue.length ? ` · player ${S.lot + 1} of ${S.queue.length}` : ''}</p>` : '';
+  let st = '';
+  const endBtn = `<button class="sm ghost" data-act="end">${Date.now() - confirmEnd < 4000 ? 'Click again to end' : 'End auction'}</button>`;
+  if (S.phase === 'reveal') {
+    const rows = pool.ids.map(id => { const x = P(id), o = ownerOf(id); return `<tr class="${o ? 'gone' : ''}"><td><b>${esc(x.name)}</b>${o ? ` <span class="small">(sold to ${esc(o.team)})</span>` : ''}</td><td>${esc(x.country)}${x.os ? ' ✈' : ''}</td><td>${ROLE[x.role]}</td><td class="num">${money(x.base)}</td></tr>` }).join('');
+    st = `${head}<h2 class="pname" style="font-size:clamp(36px,5.5vw,60px)">${esc(pool.name)}</h2>
+      <p class="mute">${pool.ids.length} players up for grabs. ✈ marks overseas players.</p>
+      <table><thead><tr><th>Player</th><th>Country</th><th>Role</th><th class="num">Base</th></tr></thead><tbody>${rows}</tbody></table>
+      ${H ? `<div class="hostbar"><span class="lbl">Host controls</span><button class="pri" data-act="begin">Start bidding on this pool</button><button class="sm ghost" data-act="skip-pool">Skip pool</button>${endBtn}</div>` : '<p class="mute" style="margin-top:18px">Waiting for the host to start bidding…</p>'}`;
+  } else if (S.phase === 'bidding' || S.phase === 'result') {
+    const x = P(S.cur.id), lead = S.cur.by && player(S.cur.by);
+    const tags = `<div class="tags"><span class="tag">${ROLE[x.role]}</span><span class="tag ${x.os ? 'os' : ''}">${esc(x.country)}${x.os ? ' · overseas' : ''}</span><span class="tag">Base ${money(x.base)}</span></div>`;
+    if (S.phase === 'bidding') {
+      const nb = nextBid(), why = bidBlock(mine, nb), jump = nb + 100;
+      st = `${head}<h2 class="pname">${esc(x.name)}</h2>${tags}
+      <div class="bidbox" style="--c:${lead ? lead.color : '#556'}"><div><div class="small mute">${lead ? 'Current bid' : 'Opening bid'}</div><div class="amt">${money(lead ? S.cur.bid : x.base)}</div></div><div class="who">${lead ? esc(lead.team) : 'No bids yet'}</div></div>
+      <div class="timer"><i id="tbar"></i></div><div class="tline"><span id="tlab">${S.paused ? 'Paused by host' : 'Time left'}</span><b id="tnum"></b></div>
+      ${mine ? `<div class="acts"><button class="pri big" data-act="bid" data-amt="${nb}" ${why ? 'disabled' : ''}>Bid ${money(nb)}</button><button class="big" style="flex:0 1 160px" data-act="bid" data-amt="${jump}" ${why || bidBlock(mine, jump) ? 'disabled' : ''}>Jump to ${money(jump)}</button></div><div class="why">${esc(why === 'You are the highest bidder' ? "You're winning. Hold tight." : why)}</div>` : '<p class="mute">You are watching.</p>'}
+      ${S.cur.hist.length ? `<ul class="hist">${S.cur.hist.slice(0, 6).map(h => { const b = player(h.c); return `<li style="--c:${b ? b.color : '#556'}">${esc(b ? b.team : '?')} ${money(h.a)}</li>` }).join('')}</ul>` : ''}
+      ${H ? `<div class="hostbar"><span class="lbl">Host controls</span>${S.paused ? '<button class="sm pri" data-act="resume">Resume</button>' : '<button class="sm" data-act="pause">Pause</button>'}<button class="sm" data-act="sell" ${lead ? '' : 'disabled'}>Sell now</button><button class="sm" data-act="pass">Mark unsold</button>${endBtn}</div>` : ''}`;
+    } else {
+      const r = S.results[0];
+      const buyer = r && r.c && player(r.c);
+      st = `${head}<h2 class="pname">${esc(x.name)}</h2>${tags}
+      ${buyer ? `<div class="stamp sold">SOLD</div><p style="font-size:22px;margin:0">to ${teamTag(buyer)} for <b>${money(r.price)}</b></p>` : `<div class="stamp unsold">UNSOLD</div><p class="mute" style="font-size:18px;margin:0">No bids. They'll be offered again at the end if you run an unsold round.</p>`}
+      <p class="small mute" id="nextIn" style="margin-top:16px"></p>
+      ${H ? `<div class="hostbar"><span class="lbl">Host controls</span><button class="sm pri" data-act="next">Next player</button>${S.paused ? '<button class="sm" data-act="resume">Auto-continue</button>' : '<button class="sm" data-act="pause">Hold</button>'}<button class="sm" data-act="undo" ${(isHost ? S.prev : S.canUndo) ? '' : 'disabled'}>Undo this result</button>${endBtn}</div>` : ''}`;
+    }
+  } else if (S.phase === 'unsold') {
+    const ids = unsoldIds();
+    st = `<p class="kick">All pools done</p><h2 class="pname" style="font-size:clamp(36px,5.5vw,60px)">${ids.length} unsold player${ids.length === 1 ? '' : 's'}</h2>
+      <p class="mute">${ids.map(id => esc(P(id).name) + ' (' + money(P(id).base) + ')').join(' · ')}</p>
+      ${H ? `<div class="hostbar"><button class="pri" data-act="unsold-round">Auction them again</button><button data-act="finish">Finish auction</button></div>` : '<p class="mute">Waiting for the host…</p>'}`;
+  }
+  patch('g-stage', st);
+  // side: up next + results
+  let side = '';
+  if ((S.phase === 'bidding' || S.phase === 'result') && S.queue.length) {
+    side += `<h3>This pool</h3><ol>${S.queue.map((id, i) => { const o = ownerOf(id), r = i < S.lot || (i === S.lot && S.phase === 'result'); return `<li class="${i === S.lot ? 'now' : ''}" style="--c:${o ? o.color : 'var(--line)'}"><span>${esc(P(id).name)}</span><span class="mute">${o ? esc(o.team) : r ? 'unsold' : money(P(id).base)}</span></li>` }).join('')}</ol>`;
+  }
+  if (S.pools.length) side += `<h3>Pools</h3><ol>${S.pools.map((p, i) => `<li class="${i === S.poolIdx ? 'now' : ''}"><span>${i + 1}. ${i <= S.poolIdx ? esc(p.name) : 'Hidden'}</span><span class="mute">${i < S.poolIdx ? 'done' : i === S.poolIdx ? 'now' : p.ids.length}</span></li>`).join('')}</ol>`;
+  if (S.results.length) side += `<h3>Latest results</h3><ol>${S.results.slice(0, 8).map(r => { const b = r.c && player(r.c); return `<li style="--c:${b ? b.color : 'var(--line)'}"><span>${esc(P(r.id).name)}</span><span>${b ? esc(b.team) + ' ' + money(r.price) : '<span class="mute">unsold</span>'}</span></li>` }).join('')}</ol>`;
+  patch('g-side', side);
+  patch('g-teams', teamsHtml());
+  tick();
+}
+
+function renderDone() {
+  setScreen('done', `<section class="stage" id="d-head"></section><section class="teams" id="g-teams"></section><div class="grid2" style="margin-top:16px"><section class="panel" id="d-rate"></section><section class="panel" id="d-lb"></section></div>`);
+  const sold = S.results.filter(r => r.c), top = sold.slice().sort((a, b) => b.price - a.price)[0];
+  patch('d-head', `<p class="kick">Room ${esc(S.code)}</p><h2 class="pname">Auction complete</h2>
+    <p style="font-size:18px">${sold.length} players sold for ${money(sold.reduce((a, r) => a + r.price, 0))} in total.${top ? ` Biggest buy: <b>${esc(P(top.id).name)}</b> to ${teamTag(player(top.c))} for <b>${money(top.price)}</b>.` : ''}</p>
+    <div class="row"><button data-act="copy-summary">Copy squads for the group chat</button>${amHost() ? '<button class="ghost" data-act="new-room">Start a new auction</button>' : ''}</div>`);
+  patch('g-teams', teamsHtml());
+  const mine = player(cid), others = S.players.filter(p => p.cid !== cid), myR = (S.ratings || {})[cid] || {};
+  patch('d-rate', mine ? `<h3 style="font-size:26px;margin-bottom:6px">Rate the other squads</h3><p class="small mute" style="margin-top:0">Score each team out of 10. The best average wins.</p>
+    ${others.map(p => `<p style="margin:14px 0 6px">${teamTag(p)} <span class="small mute">${esc(p.name)}</span></p><div class="rate">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(v => `<button class="${myR[p.cid] === v ? 'on' : ''}" data-act="rate" data-t="${esc(p.cid)}" data-v="${v}">${v}</button>`).join('')}</div>`).join('')}`
+    : '<h3 style="font-size:26px">Ratings</h3><p class="mute">Only teams can vote.</p>');
+  const scores = S.players.map(p => { const v = Object.values(S.ratings || {}).map(r => r[p.cid]).filter(Boolean); return { p, n: v.length, avg: v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0 } }).sort((a, b) => b.avg - a.avg);
+  const voters = Object.keys(S.ratings || {}).length;
+  patch('d-lb', `<h3 style="font-size:26px;margin-bottom:6px">Leaderboard</h3><p class="small mute" style="margin-top:0">${voters} of ${S.players.length} teams have voted.</p>
+    <ol class="poolsum lb">${scores.map((s, i) => `<li style="border-left:5px solid ${s.p.color}"><span>${i + 1}. <b>${esc(s.p.team)}</b></span><span>${s.n ? s.avg.toFixed(1) + ' / 10' : '<span class="mute">no votes</span>'}</span></li>`).join('')}</ol>`);
+}
+
+function summaryText() {
+  return `Mock auction · room ${S.code}\n\n` + S.players.map(p => `${p.team} (${p.name}) · ${p.squad.length} players · ${money(p.purse)} left\n` + p.squad.map(x => `  ${P(x.id).name} (${P(x.id).role}${P(x.id).os ? ', OS' : ''}) ${money(x.price)}`).join('\n')).join('\n\n');
+}
+
+// timer animation (no re-render)
+function tick() {
+  if (!S) return;
+  const now = Date.now();
+  if (S.phase === 'bidding') {
+    const rem = S.paused ? (isHost ? S.pausedRem : remVal) : isHost ? S.deadline - now : remVal - (now - remAt);
+    const r = Math.max(0, rem), bar = $('#tbar'), num = $('#tnum');
+    if (bar) { bar.style.width = Math.min(100, r / T() * 100) + '%'; bar.classList.toggle('low', r < 4000) }
+    if (num) num.textContent = Math.ceil(r / 1000) + 's';
+  } else if (S.phase === 'result') {
+    const el = $('#nextIn');
+    if (el) { const r = Math.max(0, isHost ? S.resultUntil - now : rremVal - (now - rremAt)); el.textContent = S.paused ? 'Held by the host.' : `Next player in ${Math.ceil(r / 1000)}s…` }
+  }
+  if (confirmEnd && now - confirmEnd > 4000) { confirmEnd = 0; render() }
+}
+setInterval(tick, 100);
+
+/* ---------- events ---------- */
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'hostForm') {
+    me = { name: $('#h-name').value.trim(), team: $('#h-team').value.trim() }; store.set('ma-me', me);
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code = ''; for (let i = 0; i < 5; i++) code += A[Math.floor(Math.random() * A.length)];
+    newState(code, !$('#h-only').checked); store.set('ma-host-' + code, S);
+    location.hash = code; // reloads into host mode
+  } else if (f.id === 'codeForm') {
+    location.hash = $('#c-code').value.trim().toUpperCase();
+  } else if (f.id === 'joinForm') {
+    me = { name: $('#j-name').value.trim(), team: $('#j-team').value.trim() }; store.set('ma-me', me);
+    if (!conn || !conn.open) return toast('Still connecting to the host…');
+    joining = true; joinErr = ''; refreshJoin();
+    conn.send({ t: 'join', cid, name: me.name, team: me.team });
+    setTimeout(() => { if (joining) { joining = false; refreshJoin() } }, 6000);
+  }
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act;
+  if (a === 'bid') return act({ t: 'bid', id: S.cur.id, amt: +b.dataset.amt });
+  if (a === 'watch') { watching = true; screen = ''; return render() }
+  if (a === 'copy-link' || a === 'copy-summary') {
+    const txt = a === 'copy-link' ? $('#l-link').value : summaryText();
+    try { await navigator.clipboard.writeText(txt); toast('Copied') } catch { if (a === 'copy-link') { $('#l-link').select(); toast('Press Ctrl/Cmd+C to copy') } else toast('Copy failed') }
+    return;
+  }
+  if (a === 'rate') return act({ t: 'rate', target: b.dataset.t, v: +b.dataset.v });
+  if (a === 'kick') return act({ t: 'kick', c: b.dataset.c });
+  if (a === 'end') { if (Date.now() - confirmEnd < 4000) { confirmEnd = 0; return act({ t: 'finish' }) } confirmEnd = Date.now(); return render() }
+  if (a === 'new-room') { store.del('ma-host-' + S.code); location.hash = ''; return location.reload() }
+  act({ t: a });
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.set) act({ t: 'set', k: el.dataset.set, v: el.type === 'checkbox' ? el.checked : el.value });
+  else if (el.id === 'l-text') act({ t: 'text', v: el.value });
+});
+document.addEventListener('keydown', e => {
+  if (e.key.toLowerCase() === 'b' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const b = document.querySelector('[data-act=bid]:not(:disabled)'); if (b) b.click() }
+});
+addEventListener('hashchange', () => location.reload());
+
+/* ---------- boot ---------- */
+if (!window.Peer) { $('#app').innerHTML = '<p class="err">Could not load the networking library. Check your connection and refresh.</p>' }
+else if (CODE) {
+  const saved = store.get('ma-host-' + CODE);
+  if (saved && saved.host === cid) {
+    S = saved; startHost(CODE);
+    if (S.phase === 'bidding' && !S.paused) { S.paused = true; S.pausedRem = Math.max(5000, S.deadline - Date.now()) } // host came back: pause so nobody loses a lot
+    commit();
+  } else { startClient(CODE); render() }
+} else render();
+}
+</script>
+</body>
+</html>
